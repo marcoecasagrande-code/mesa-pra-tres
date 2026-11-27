@@ -1,0 +1,11 @@
+// Cole dentro de "match /databases/{database}/documents { ... }"
+// nas regras do Firestore do projeto treinos-casagrande, e troque os e-mails.
+function mesaLiberado() {
+  return request.auth != null && request.auth.token.email in [
+    "email-do-marco@gmail.com",
+    "email-da-pessoa-2@gmail.com",
+    "email-da-pessoa-3@gmail.com"
+  ];
+}
+match /mesa_restaurantes/{id} { allow read, write: if mesaLiberado(); }
+match /mesa_config/{id}       { allow read, write: if mesaLiberado(); }

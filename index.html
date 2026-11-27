@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mesa pra Três">
+<title>Mesa pra Três</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-sync.js"></script>
+<style>
+:root{
+  --bg:#f6f1e7; --card:#fffdf8; --ink:#2a2520; --muted:#7a7066; --line:#e6ddcc;
+  --pri:#1f4d3a; --pri2:#2f6b52; --acc:#e08a3c; --ok:#3d8b5c; --bad:#c0533a; --chip:#efe7d6;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px}
+header h1{margin:0;font-size:19px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+header .sub{font-size:12px;opacity:.8;margin-top:2px}
+header .gear{margin-left:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:4px}
+nav{display:flex;background:var(--pri);padding:0 8px 8px;gap:6px}
+nav button{flex:1;border:0;border-radius:10px;padding:8px 4px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+nav button.on{background:#fff;color:var(--pri)}
+main{padding:12px 12px 110px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.r-card{cursor:pointer}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.title{font-weight:700;font-size:16px}
+.muted{color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.chip.duo{background:var(--acc);color:#fff;font-weight:700}
+.chip.today{background:var(--ok);color:#fff;font-weight:600}
+.chip.no{background:#eee;color:#999}
+.score{min-width:46px;text-align:center;border-radius:10px;padding:5px 6px;font-weight:800;font-size:17px;background:var(--pri);color:#fff}
+.score small{display:block;font-size:9px;font-weight:600;opacity:.8;letter-spacing:.3px}
+.score.none{background:var(--chip);color:var(--muted)}
+.toolbar{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.toolbar input,.toolbar select{flex:1;min-width:120px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--pri);color:#fff}
+.btn.sec{background:var(--chip);color:var(--ink)}
+.btn.warn{background:var(--bad)}
+.btn.acc{background:var(--acc)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;z-index:6}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.empty b{display:block;font-size:40px;margin-bottom:8px}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;user-select:none}
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;z-index:21;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);display:none;max-width:720px;margin:0 auto}
+.sheet.open,.sheet-bg.open{display:block}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.sheet .close{float:right;background:none;border:0;font-size:24px;cursor:pointer;color:var(--muted);line-height:1}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.4px}
+.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea.in{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.days{display:flex;gap:4px;flex-wrap:wrap}
+.days label{flex:1;min-width:38px}
+.days input{display:none}
+.days span{display:block;text-align:center;padding:7px 0;border-radius:8px;background:var(--chip);font-size:12px;font-weight:700;cursor:pointer}
+.days input:checked+span{background:var(--acc);color:#fff}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px}
+.seg label{flex:1}
+.seg input{display:none}
+.seg span{display:block;text-align:center;padding:7px 4px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.seg input:checked+span{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stars{display:flex;gap:2px}
+.stars button{background:none;border:0;font-size:24px;line-height:1;padding:2px;cursor:pointer;color:#d4c8b2}
+.stars button.on{color:var(--acc)}
+.rate-tbl{width:100%;border-collapse:collapse;margin-top:6px}
+.rate-tbl td{padding:5px 0;vertical-align:middle}
+.rate-tbl td:first-child{font-size:12px;font-weight:600;width:24%}
+.rate-tbl .stars button{font-size:19px;padding:1px}
+.rate-tbl td+td{padding-left:6px}
+.rate-tbl th{font-size:12px;color:var(--muted);text-align:left;font-weight:700}
+.sect{font-weight:800;font-size:13px;color:var(--pri);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.5px}
+.visit{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.bar{height:8px;background:var(--chip);border-radius:6px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--pri2)}
+.stat{flex:1;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 4px}
+.stat b{display:block;font-size:20px;color:var(--pri)}
+.stat span{font-size:11px;color:var(--muted)}
+.dish{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.dish input[type=text]{flex:1}
+.dish select{width:auto}
+.ret-sim{color:var(--ok);font-weight:700}.ret-talvez{color:var(--acc);font-weight:700}.ret-nao{color:var(--bad);font-weight:700}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+a{color:var(--pri2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍽️ Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações">⚙️</button></h1>
+  <div class="sub" id="hdrSub"></div>
+</header>
+<nav id="tabs">
+  <button data-tab="quero" class="on">Quero ir</button>
+  <button data-tab="fomos">Já fomos</button>
+  <button data-tab="ranking">Ranking</button>
+</nav>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="Adicionar restaurante">+</button>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Dados ============ */
+const KEY = 'mesaPraTres.v1';
+const NP = 3; // número de pessoas que avaliam
+const IDX = [...Array(NP).keys()];
+const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const CRIT = [
+  {k:'comida', n:'Comida'},
+  {k:'atendimento', n:'Atendimento'},
+  {k:'ambiente', n:'Ambiente'},
+  {k:'custo', n:'Custo-benefício'}
+];
+const PERIODS = {almoco:'Almoço', jantar:'Jantar', ambos:'Almoço e jantar'};
+
+function blank(){ return {people:['Marco','Pessoa 2','Pessoa 3'], restaurants:[]}; }
+function fixPeople(d){ while(d.people.length<NP) d.people.push('Pessoa '+(d.people.length+1)); d.people=d.people.slice(0,NP); return d; }
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.restaurants) return fixPeople(d); }catch(e){}
+  return blank();
+}
+let DB = load();
+const SYNC = window.mesaSync || null;   // com Firebase: grava na nuvem; sem: só no aparelho
+let SYNCED = {}, PEOPLE_SYNCED = '';
+function save(){
+  if(!SYNC){ localStorage.setItem(KEY, JSON.stringify(DB)); return; }
+  const ids = new Set();
+  DB.restaurants.forEach(r=>{ ids.add(r.id); const j=JSON.stringify(r);
+    if(SYNCED[r.id]!==j){ SYNCED[r.id]=j; SYNC.saveRest(r).catch(()=>toast('Não consegui salvar. Confira a internet.')); } });
+  Object.keys(SYNCED).forEach(id=>{ if(!ids.has(id)){ delete SYNCED[id]; SYNC.deleteRest(id).catch(()=>{}); } });
+  const pj = JSON.stringify(DB.people);
+  if(pj!==PEOPLE_SYNCED){ PEOPLE_SYNCED=pj; SYNC.savePeople(DB.people).catch(()=>{}); }
+}
+if(SYNC){
+  DB = blank();
+  SYNC.onChange(st=>{
+    DB = fixPeople({people: (st.people||DB.people).slice(), restaurants: JSON.parse(JSON.stringify(st.restaurants))});
+    SYNCED = Object.fromEntries(DB.restaurants.map(r=>[r.id, JSON.stringify(r)]));
+    if(st.people) PEOPLE_SYNCED = JSON.stringify(DB.people);
+    const a=document.activeElement, isQ=a&&a.id==='fq', pos=isQ?a.selectionStart:0;
+    render();
+    if(isQ){ const n=document.getElementById('fq'); n.focus(); n.setSelectionRange(pos,pos); }
+  });
+}
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtDate = s => s ? new Date(s+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}) : '';
+const today = () => new Date().toISOString().slice(0,10);
+
+/* ============ Cálculos ============ */
+function visitScore(v){
+  // média de todas as notas dadas pelas duas pessoas
+  const vals = [];
+  (v.ratings||[]).forEach(p => CRIT.forEach(c => { if(p && p[c.k]) vals.push(p[c.k]); }));
+  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+}
+function personScore(v,i){
+  const p = (v.ratings||[])[i]; if(!p) return null;
+  const vals = CRIT.map(c=>p[c.k]).filter(Boolean);
+  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+}
+function restScore(r){
+  const s = (r.visits||[]).map(visitScore).filter(x=>x!=null);
+  return s.length ? s.reduce((a,b)=>a+b,0)/s.length : null;
+}
+function restCrit(r,k){
+  const vals=[]; (r.visits||[]).forEach(v=>(v.ratings||[]).forEach(p=>{ if(p&&p[k]) vals.push(p[k]); }));
+  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+}
+function restPerson(r,i){
+  const s=(r.visits||[]).map(v=>personScore(v,i)).filter(x=>x!=null);
+  return s.length ? s.reduce((a,b)=>a+b,0)/s.length : null;
+}
+const visited = r => (r.visits||[]).length>0;
+const lastVisit = r => (r.visits||[]).map(v=>v.date).sort().pop();
+function duoToday(r){
+  if(!r.duo) return false;
+  if(!r.duoDays || !r.duoDays.length) return true;
+  return r.duoDays.includes(new Date().getDay());
+}
+const totalSaved = () => DB.restaurants.reduce((a,r)=>a+(r.visits||[]).reduce((b,v)=>b+(Number(v.saved)||0),0),0);
+const fmtScore = s => s==null ? '–' : s.toFixed(1).replace('.',',');
+
+/* ============ UI base ============ */
+let TAB = 'quero';
+let FILTER = {q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral'};
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
+
+function header(){
+  const n = DB.restaurants.length, f = DB.restaurants.filter(visited).length;
+  document.getElementById('hdrSub').textContent =
+    `${DB.people.slice(0,-1).join(', ')} & ${DB.people.at(-1)} · ${n-f} na fila · ${f} visitados · ${money(totalSaved())} economizados`;
+}
+
+document.getElementById('tabs').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  TAB = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x===b));
+  render();
+};
+document.getElementById('fab').onclick = () => openRestForm();
+document.getElementById('btnSettings').onclick = openSettings;
+document.getElementById('sheetBg').onclick = closeSheet;
+
+function render(){
+  header();
+  const m = document.getElementById('main');
+  if(TAB==='quero') m.innerHTML = renderQuero();
+  if(TAB==='fomos') m.innerHTML = renderFomos();
+  if(TAB==='ranking') m.innerHTML = renderRanking();
+  bindList();
+}
+
+function cuisines(){ return [...new Set(DB.restaurants.map(r=>r.cuisine).filter(Boolean))].sort(); }
+
+function toolbar(showDuoToday){
+  return `<div class="toolbar">
+    <input id="fq" placeholder="Buscar nome, bairro…" value="${esc(FILTER.q)}">
+    <select id="fc"><option value="">Toda culinária</option>${cuisines().map(c=>`<option ${c===FILTER.cozinha?'selected':''}>${esc(c)}</option>`).join('')}</select>
+  </div>
+  ${showDuoToday?`<div class="row between" style="margin:-2px 2px 10px">
+    <label class="toggle"><input type="checkbox" id="fduo" ${FILTER.duoHoje?'checked':''}> Só com Duo Gourmet válido hoje (${DAYS[new Date().getDay()]})</label>
+    <button class="btn sm acc" id="btnSorteio">🎲 Sortear</button>
+  </div>`:''}`;
+}
+function applyFilter(list){
+  const q = FILTER.q.trim().toLowerCase();
+  return list.filter(r =>
+    (!q || [r.name,r.area,r.cuisine,r.notes].join(' ').toLowerCase().includes(q)) &&
+    (!FILTER.cozinha || r.cuisine===FILTER.cozinha));
+}
+
+function chipsFor(r){
+  const c = [];
+  if(r.duo){
+    c.push(`<span class="chip duo">Duo Gourmet</span>`);
+    if(duoToday(r)) c.push(`<span class="chip today">vale hoje</span>`);
+    if(r.duoDays && r.duoDays.length && r.duoDays.length<7) c.push(`<span class="chip">${r.duoDays.slice().sort().map(d=>DAYS[d]).join(' ')}</span>`);
+    if(r.duoPeriod) c.push(`<span class="chip">${PERIODS[r.duoPeriod]}</span>`);
+  }
+  if(r.cuisine) c.push(`<span class="chip">${esc(r.cuisine)}</span>`);
+  if(r.price) c.push(`<span class="chip">${'$'.repeat(r.price)}</span>`);
+  return `<div class="chips">${c.join('')}</div>`;
+}
+
+function renderQuero(){
+  let list = applyFilter(DB.restaurants.filter(r=>!visited(r)));
+  if(FILTER.duoHoje) list = list.filter(duoToday);
+  list.sort((a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
+  const all = DB.restaurants.filter(r=>!visited(r)).length;
+  let h = toolbar(true);
+  if(!all) return h + `<div class="empty"><b>📝</b>Sua lista está vazia.<br>Toque no <b style="display:inline;font-size:inherit">+</b> para adicionar um restaurante do Duo Gourmet (ou qualquer outro) que vocês querem conhecer.</div>`;
+  if(!list.length) return h + `<div class="empty">Nada com esse filtro.</div>`;
+  return h + list.map(r=>`
+    <div class="card r-card" data-id="${r.id}">
+      <div class="row between">
+        <div style="min-width:0">
+          <div class="title">${esc(r.name)}</div>
+          <div class="muted">${esc(r.area||'')}${r.prio?` · ${'★'.repeat(r.prio)} vontade`:''}</div>
+        </div>
+        <button class="btn sm" data-visit="${r.id}">Fomos!</button>
+      </div>
+      ${chipsFor(r)}
+      ${r.notes?`<div class="muted" style="margin-top:6px">${esc(r.notes)}</div>`:''}
+    </div>`).join('');
+}
+
+function renderFomos(){
+  let list = applyFilter(DB.restaurants.filter(visited));
+  list.sort((a,b)=>(lastVisit(b)||'').localeCompare(lastVisit(a)||''));
+  let h = toolbar(false);
+  if(!DB.restaurants.some(visited)) return h + `<div class="empty"><b>🍷</b>Nenhuma visita ainda.<br>Na aba "Quero ir", toque em <b style="display:inline;font-size:inherit">Fomos!</b> depois de ir a um lugar para avaliar.</div>`;
+  if(!list.length) return h + `<div class="empty">Nada com esse filtro.</div>`;
+  return h + list.map(r=>{
+    const s = restScore(r), v = r.visits.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
+    return `<div class="card r-card" data-id="${r.id}">
+      <div class="row between">
+        <div style="min-width:0">
+          <div class="title">${esc(r.name)}</div>
+          <div class="muted">${r.visits.length}× · última em ${fmtDate(lastVisit(r))}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div>
+        </div>
+        <div class="score ${s==null?'none':''}">${fmtScore(s)}<small>NOTA</small></div>
+      </div>
+      ${chipsFor(r)}
+      ${v.comment?`<div class="muted" style="margin-top:6px">“${esc(v.comment)}”</div>`:''}
+    </div>`;}).join('');
+}
+
+function renderRanking(){
+  const list = DB.restaurants.filter(visited);
+  const saved = totalSaved();
+  const visits = list.reduce((a,r)=>a+r.visits.length,0);
+  const spent = list.reduce((a,r)=>a+r.visits.reduce((b,v)=>b+(Number(v.paid)||0),0),0);
+  let h = `<div class="row" style="gap:8px;margin-bottom:10px">
+    <div class="stat"><b>${visits}</b><span>visitas</span></div>
+    <div class="stat"><b>${money(saved).replace(',00','')}</b><span>economizado</span></div>
+    <div class="stat"><b>${money(spent).replace(',00','')}</b><span>gasto</span></div>
+  </div>`;
+  if(!list.length) return h + `<div class="empty"><b>🏆</b>O ranking aparece depois da primeira avaliação.</div>`;
+  const opts = [['geral','Nota geral'],...CRIT.map(c=>[c.k,c.n]),...IDX.map(i=>['p'+i,DB.people[i]]),['economia','Economia']];
+  h += `<div class="toolbar"><select id="frank">${opts.map(([k,n])=>`<option value="${k}" ${FILTER.rankBy===k?'selected':''}>Ordenar por: ${esc(n)}</option>`).join('')}</select></div>`;
+  const val = r => {
+    const k = FILTER.rankBy;
+    if(k==='geral') return restScore(r);
+    if(/^p\d$/.test(k)) return restPerson(r,+k[1]);
+    if(k==='economia') return r.visits.reduce((b,v)=>b+(Number(v.saved)||0),0);
+    return restCrit(r,k);
+  };
+  const ranked = list.map(r=>({r,v:val(r)})).sort((a,b)=>(b.v??-1)-(a.v??-1));
+  h += ranked.map((x,i)=>{
+    const r=x.r, ps=IDX.map(i=>restPerson(r,i)), pv=ps.filter(x=>x!=null);
+    const medal = ['🥇','🥈','🥉'][i] || `${i+1}º`;
+    const shown = FILTER.rankBy==='economia' ? money(x.v) : fmtScore(x.v);
+    return `<div class="card r-card" data-id="${r.id}">
+      <div class="row between">
+        <div class="row" style="min-width:0"><span style="font-size:20px;width:30px;text-align:center">${medal}</span>
+          <div style="min-width:0"><div class="title">${esc(r.name)}</div>
+          <div class="muted">${esc(r.cuisine||'')}${r.duo?' · Duo Gourmet':''}</div></div></div>
+        <div class="score ${x.v==null?'none':''}" style="${FILTER.rankBy==='economia'?'font-size:13px;min-width:70px':''}">${shown}</div>
+      </div>
+      ${FILTER.rankBy!=='economia'?`<div style="margin-top:8px">${CRIT.map(c=>{const s=restCrit(r,c.k);return `<div class="row" style="margin:3px 0"><span class="muted" style="width:110px">${c.n}</span><div class="bar"><i style="width:${s?s/5*100:0}%"></i></div><span style="width:28px;text-align:right;font-size:13px;font-weight:700">${fmtScore(s)}</span></div>`;}).join('')}
+      <div class="muted" style="margin-top:4px">${IDX.map(i=>`${esc(DB.people[i])}: <b>${fmtScore(ps[i])}</b>`).join(' · ')}${pv.length>1&&Math.max(...pv)-Math.min(...pv)>=1?' · 🤔 opiniões bem diferentes':''}</div></div>`:''}
+    </div>`;}).join('');
+  return h;
+}
+
+function bindList(){
+  const q = document.getElementById('fq');
+  if(q) q.oninput = e => { FILTER.q = e.target.value; const pos=e.target.selectionStart; render(); const n=document.getElementById('fq'); n.focus(); n.setSelectionRange(pos,pos); };
+  const c = document.getElementById('fc'); if(c) c.onchange = e => { FILTER.cozinha = e.target.value; render(); };
+  const d = document.getElementById('fduo'); if(d) d.onchange = e => { FILTER.duoHoje = e.target.checked; render(); };
+  const k = document.getElementById('frank'); if(k) k.onchange = e => { FILTER.rankBy = e.target.value; render(); };
+  const s = document.getElementById('btnSorteio'); if(s) s.onclick = sortear;
+  document.querySelectorAll('[data-visit]').forEach(b=>b.onclick = e => { e.stopPropagation(); openVisitForm(b.dataset.visit); });
+  document.querySelectorAll('.r-card').forEach(c=>c.onclick = () => openDetail(c.dataset.id));
+}
+
+function sortear(){
+  let list = applyFilter(DB.restaurants.filter(r=>!visited(r)));
+  if(FILTER.duoHoje) list = list.filter(duoToday);
+  if(!list.length) return toast('Nenhum restaurante para sortear');
+  // peso pela vontade (prioridade)
+  const bag = []; list.forEach(r=>{ for(let i=0;i<(r.prio||1);i++) bag.push(r); });
+  const r = bag[Math.floor(Math.random()*bag.length)];
+  openDetail(r.id, '🎲 Que tal hoje?');
+}
+
+/* ============ Sheet ============ */
+function openSheet(html){
+  const s=document.getElementById('sheet'); s.innerHTML=html; s.scrollTop=0;
+  s.classList.add('open'); document.getElementById('sheetBg').classList.add('open');
+  s.querySelectorAll('.close').forEach(b=>b.onclick=closeSheet);
+}
+function closeSheet(){ document.getElementById('sheet').classList.remove('open'); document.getElementById('sheetBg').classList.remove('open'); }
+
+function starsInput(name, val){
+  return `<div class="stars" data-name="${name}" data-val="${val||0}">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" class="${i<=(val||0)?'on':''}">★</button>`).join('')}</div>`;
+}
+function bindStars(root){
+  root.querySelectorAll('.stars').forEach(st=>{
+    st.onclick = e => {
+      const b=e.target.closest('button'); if(!b) return;
+      let v=+b.dataset.s; if(+st.dataset.val===v) v=0; // tocar de novo limpa
+      st.dataset.val=v; st.querySelectorAll('button').forEach(x=>x.classList.toggle('on', +x.dataset.s<=v));
+    };
+  });
+}
+const starVal = (root,name) => +(root.querySelector(`.stars[data-name="${name}"]`)?.dataset.val||0);
+
+/* ---- Detalhe ---- */
+function openDetail(id, banner){
+  const r = DB.restaurants.find(x=>x.id===id); if(!r) return;
+  const s = restScore(r);
+  const visits = (r.visits||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  openSheet(`
+    <button class="close">×</button>
+    ${banner?`<div class="muted" style="font-weight:700;color:var(--acc)">${banner}</div>`:''}
+    <h2>${esc(r.name)}</h2>
+    <div class="muted">${[r.area, r.cuisine, r.price?'$'.repeat(r.price):''].filter(Boolean).map(esc).join(' · ')}</div>
+    ${chipsFor(r)}
+    ${r.duo && r.duoRules?`<div class="card" style="margin-top:10px;border-color:var(--acc)"><b>Regras do Duo Gourmet</b><div class="muted">${esc(r.duoRules)}</div></div>`:''}
+    ${r.notes?`<p class="muted">${esc(r.notes)}</p>`:''}
+    <div class="row" style="flex-wrap:wrap;margin:8px 0">
+      ${r.link?`<a class="btn sm sec" href="${esc(r.link)}" target="_blank" rel="noopener">🔗 Link</a>`:''}
+      <a class="btn sm sec" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+' '+(r.area||''))}" target="_blank" rel="noopener">📍 Mapa</a>
+      <button class="btn sm sec" id="dEdit">✏️ Editar</button>
+      <button class="btn sm" id="dVisit">+ Registrar visita</button>
+    </div>
+    ${s!=null?`<div class="sect">Média ${fmtScore(s)} em ${visits.length} visita(s)</div>`:''}
+    ${visits.map(v=>{
+      const vs=visitScore(v);
+      return `<div class="visit">
+        <div class="row between"><b>${fmtDate(v.date)}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
+          <div class="row"><span class="score ${vs==null?'none':''}" style="font-size:14px;min-width:38px;padding:3px">${fmtScore(vs)}</span>
+          <button class="btn sm sec" data-ev="${v.id}">✏️</button></div></div>
+        <table class="rate-tbl"><tr><th></th>${IDX.map(i=>`<th style="text-align:center">${esc(DB.people[i])}</th>`).join('')}</tr>
+          ${CRIT.map(c=>`<tr><td>${c.n}</td>${IDX.map(i=>{const n=(v.ratings||[])[i]?.[c.k];return `<td style="text-align:center;font-weight:700">${n?`<span style="color:var(--acc)">★</span> ${n}`:'<span class="muted">–</span>'}</td>`;}).join('')}</tr>`).join('')}
+        </table>
+        ${(v.dishes||[]).length?`<div class="chips">${v.dishes.map(d=>`<span class="chip">${d.verdict==='top'?'😍':d.verdict==='ok'?'🙂':'👎'} ${esc(d.name)}</span>`).join('')}</div>`:''}
+        <div class="muted" style="margin-top:6px">
+          ${v.paid?`Pagamos ${money(v.paid)}`:''}${v.saved?` · Economia ${money(v.saved)}`:''}${v.usedDuo?' · usamos o Duo':''}
+          ${v.back?` · Voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}
+        </div>
+        ${v.comment?`<div style="margin-top:4px">“${esc(v.comment)}”</div>`:''}
+      </div>`;}).join('')}
+  `);
+  document.getElementById('dEdit').onclick = () => openRestForm(id);
+  document.getElementById('dVisit').onclick = () => openVisitForm(id);
+  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>openVisitForm(id,b.dataset.ev));
+}
+
+/* ---- Form restaurante ---- */
+function openRestForm(id){
+  const r = id ? DB.restaurants.find(x=>x.id===id) : {duo:true, duoDays:[], duoPeriod:'', prio:2};
+  openSheet(`
+    <button class="close">×</button>
+    <h2>${id?'Editar restaurante':'Novo restaurante'}</h2>
+    <form id="rf">
+      <label class="f">Nome *</label><input class="in" name="name" required value="${esc(r.name)}" placeholder="Ex.: Cantina da Esquina">
+      <div class="grid2">
+        <div><label class="f">Bairro / cidade</label><input class="in" name="area" value="${esc(r.area)}" placeholder="Ex.: Pinheiros"></div>
+        <div><label class="f">Culinária</label><input class="in" name="cuisine" list="cuisList" value="${esc(r.cuisine)}" placeholder="Ex.: Italiana">
+          <datalist id="cuisList">${[...new Set([...cuisines(),'Italiana','Japonesa','Brasileira','Hamburgueria','Pizzaria','Árabe','Mexicana','Francesa','Portuguesa','Peruana','Carnes','Frutos do mar','Vegetariana','Contemporânea','Asiática','Café/Brunch'])].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div>
+      </div>
+      <div class="grid2">
+        <div><label class="f">Faixa de preço</label>
+          <div class="seg">${[1,2,3,4].map(p=>`<label><input type="radio" name="price" value="${p}" ${r.price==p?'checked':''}><span>${'$'.repeat(p)}</span></label>`).join('')}</div></div>
+        <div><label class="f">Vontade de ir</label>${starsInput('prio', r.prio)}</div>
+      </div>
+      <label class="f">Link (Instagram, site, Maps)</label><input class="in" name="link" type="url" value="${esc(r.link)}" placeholder="https://">
+
+      <div class="sect">Duo Gourmet</div>
+      <label class="toggle"><input type="checkbox" name="duo" ${r.duo?'checked':''}> Tem benefício no Duo Gourmet</label>
+      <div id="duoBox" style="${r.duo?'':'display:none'}">
+        <label class="f">Dias em que vale (vazio = todos)</label>
+        <div class="days">${DAYS.map((d,i)=>`<label><input type="checkbox" name="dd" value="${i}" ${(r.duoDays||[]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div>
+        <label class="f">Período</label>
+        <div class="seg">${Object.entries(PERIODS).map(([k,n])=>`<label><input type="radio" name="duoPeriod" value="${k}" ${r.duoPeriod===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
+        <label class="f">Regras / observações do benefício</label>
+        <textarea class="in" name="duoRules" placeholder="Ex.: 2º prato principal grátis, só no salão, reservar antes">${esc(r.duoRules)}</textarea>
+      </div>
+
+      <label class="f">Anotações</label><textarea class="in" name="notes" placeholder="Por que queremos ir, quem indicou, o que pedir…">${esc(r.notes)}</textarea>
+      <div class="row between" style="margin-top:16px">
+        ${id?`<button type="button" class="btn warn" id="rDel">Excluir</button>`:'<span></span>'}
+        <button class="btn">Salvar</button>
+      </div>
+    </form>`);
+  const f = document.getElementById('rf');
+  bindStars(f);
+  f.duo.onchange = () => document.getElementById('duoBox').style.display = f.duo.checked?'':'none';
+  f.onsubmit = e => {
+    e.preventDefault();
+    const data = {
+      name: f.name.value.trim(), area: f.area.value.trim(), cuisine: f.cuisine.value.trim(),
+      price: +(f.querySelector('[name=price]:checked')?.value||0), prio: starVal(f,'prio'),
+      link: f.link.value.trim(), duo: f.duo.checked,
+      duoDays: [...f.querySelectorAll('[name=dd]:checked')].map(x=>+x.value),
+      duoPeriod: f.querySelector('[name=duoPeriod]:checked')?.value||'',
+      duoRules: f.duoRules.value.trim(), notes: f.notes.value.trim()
+    };
+    if(!data.name) return;
+    if(id) Object.assign(r, data);
+    else DB.restaurants.push({id:uid(), created:today(), visits:[], ...data});
+    save(); closeSheet(); render(); toast(id?'Atualizado':'Adicionado à lista');
+  };
+  const del = document.getElementById('rDel');
+  if(del) del.onclick = () => {
+    if(!confirm(`Excluir "${r.name}" e todas as avaliações?`)) return;
+    DB.restaurants = DB.restaurants.filter(x=>x.id!==id); save(); closeSheet(); render(); toast('Excluído');
+  };
+}
+
+/* ---- Form visita / avaliação ---- */
+function openVisitForm(rid, vid){
+  const r = DB.restaurants.find(x=>x.id===rid); if(!r) return;
+  const v = vid ? r.visits.find(x=>x.id===vid) : {date:today(), usedDuo:!!r.duo, ratings:IDX.map(()=>({})), dishes:[]};
+  const dishRow = (d={}) => `<div class="dish"><input type="text" class="in" placeholder="Prato" value="${esc(d.name)}">
+    <select class="in"><option value="top" ${d.verdict==='top'?'selected':''}>😍 Amamos</option><option value="ok" ${d.verdict==='ok'||!d.verdict?'selected':''}>🙂 Ok</option><option value="ruim" ${d.verdict==='ruim'?'selected':''}>👎 Não</option></select>
+    <button type="button" class="btn sm sec" data-rm>✕</button></div>`;
+  openSheet(`
+    <button class="close">×</button>
+    <h2>${vid?'Editar visita':'Como foi?'}</h2>
+    <div class="muted">${esc(r.name)}</div>
+    <form id="vf">
+      <div class="grid2">
+        <div><label class="f">Data</label><input class="in" type="date" name="date" value="${esc(v.date)}" required></div>
+        <div><label class="f">Ocasião</label><input class="in" name="occasion" value="${esc(v.occasion)}" placeholder="Ex.: aniversário"></div>
+      </div>
+
+      <div class="sect">Notas</div>
+      ${IDX.map(i=>`<div class="card" style="margin:8px 0 0;padding:8px 12px"><b>${esc(DB.people[i])}</b>
+        <table class="rate-tbl">${CRIT.map(c=>`<tr><td>${c.n}</td><td>${starsInput(`p${i}_`+c.k, v.ratings?.[i]?.[c.k])}</td></tr>`).join('')}</table></div>`).join('')}
+      <div class="muted" style="font-size:12px">Toque na mesma estrela de novo para limpar. Pode deixar em branco quem não avaliou.</div>
+
+      <div class="sect">Pratos</div>
+      <div id="dishes">${(v.dishes||[]).map(dishRow).join('')}</div>
+      <button type="button" class="btn sm sec" id="addDish">+ Prato</button>
+
+      <div class="sect">Conta</div>
+      <label class="toggle"><input type="checkbox" name="usedDuo" ${v.usedDuo?'checked':''}> Usamos o Duo Gourmet</label>
+      <div class="grid2">
+        <div><label class="f">Quanto pagamos (R$)</label><input class="in" type="number" step="0.01" min="0" inputmode="decimal" name="paid" value="${v.paid??''}"></div>
+        <div><label class="f">Quanto economizamos (R$)</label><input class="in" type="number" step="0.01" min="0" inputmode="decimal" name="saved" value="${v.saved??''}"></div>
+      </div>
+
+      <label class="f">Voltaria?</label>
+      <div class="seg">${[['sim','👍 Sim'],['talvez','🤷 Talvez'],['nao','👎 Não']].map(([k,n])=>`<label><input type="radio" name="back" value="${k}" ${v.back===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
+
+      <label class="f">Comentário</label><textarea class="in" name="comment" placeholder="O que marcou, o que evitar da próxima vez…">${esc(v.comment)}</textarea>
+
+      <div class="row between" style="margin-top:16px">
+        ${vid?`<button type="button" class="btn warn" id="vDel">Excluir visita</button>`:'<span></span>'}
+        <button class="btn">Salvar avaliação</button>
+      </div>
+    </form>`);
+  const f = document.getElementById('vf');
+  bindStars(f);
+  const dishes = document.getElementById('dishes');
+  const bindRm = () => dishes.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>b.parentElement.remove());
+  bindRm();
+  document.getElementById('addDish').onclick = () => { dishes.insertAdjacentHTML('beforeend', dishRow()); bindRm(); dishes.lastElementChild.querySelector('input').focus(); };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const ratings = IDX.map(i=>Object.fromEntries(CRIT.map(c=>[c.k, starVal(f,`p${i}_${c.k}`)||null])));
+    const data = {
+      date: f.date.value, occasion: f.occasion.value.trim(), ratings,
+      dishes: [...dishes.querySelectorAll('.dish')].map(d=>({name:d.querySelector('input').value.trim(), verdict:d.querySelector('select').value})).filter(d=>d.name),
+      usedDuo: f.usedDuo.checked, paid: f.paid.value?+f.paid.value:null, saved: f.saved.value?+f.saved.value:null,
+      back: f.querySelector('[name=back]:checked')?.value||'', comment: f.comment.value.trim()
+    };
+    if(vid) Object.assign(v, data); else r.visits.push({id:uid(), ...data});
+    save(); closeSheet();
+    if(!vid && TAB==='quero'){ TAB='fomos'; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='fomos')); }
+    render(); toast('Avaliação salva');
+  };
+  const del = document.getElementById('vDel');
+  if(del) del.onclick = () => {
+    if(!confirm('Excluir esta visita?')) return;
+    r.visits = r.visits.filter(x=>x.id!==vid); save(); closeSheet(); render(); toast('Visita excluída');
+  };
+}
+
+/* ---- Configurações / backup ---- */
+function openSettings(){
+  openSheet(`
+    <button class="close">×</button>
+    <h2>Configurações</h2>
+    <form id="sf">
+      <div class="grid2">
+        ${IDX.map(i=>`<div><label class="f">Pessoa ${i+1}</label><input class="in" name="p${i}" value="${esc(DB.people[i])}"></div>`).join('')}
+      </div>
+      <button class="btn" style="margin-top:10px">Salvar nomes</button>
+    </form>
+    <div class="sect">Backup e compartilhar</div>
+    <p class="muted">${SYNC?`Os dados ficam na nuvem e aparecem para os três na hora. Conectado como ${esc(SYNC.user?.email||'')}. O backup em arquivo é só uma cópia de segurança.`:'Os dados ficam salvos só neste aparelho/navegador. Exporte um arquivo para guardar ou mandar para os outros, que importam no celular deles.'}</p>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="btn sec" id="bExp">⬇️ Exportar backup</button>
+      <label class="btn sec">⬆️ Importar backup<input type="file" accept=".json,application/json" id="bImp" hidden></label>
+    </div>
+    <div class="sect">Começar a partir de exemplos</div>
+    <button class="btn sm sec" id="bDemo">Carregar 3 restaurantes de exemplo</button>
+    <div class="sect">Zona de perigo</div>
+    <button class="btn sm warn" id="bWipe">Apagar tudo</button>
+    ${SYNC?'<div class="sect">Conta</div><button class="btn sm sec" id="bOut">Sair</button>':''}
+    <p class="muted" style="margin-top:16px;font-size:12px">Dica: no celular, abra este arquivo no navegador e use "Adicionar à tela inicial" para ter um atalho como app.</p>
+  `);
+  const f = document.getElementById('sf');
+  f.onsubmit = e => { e.preventDefault(); DB.people=IDX.map(i=>f['p'+i].value.trim()||'Pessoa '+(i+1)); save(); render(); toast('Nomes salvos'); };
+  document.getElementById('bExp').onclick = () => {
+    const blob = new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`mesa-pra-tres-${today()}.json`; a.click();
+  };
+  document.getElementById('bImp').onchange = async e => {
+    const file = e.target.files[0]; if(!file) return;
+    try{
+      const d = JSON.parse(await file.text()); if(!Array.isArray(d.restaurants)) throw 0;
+      const mode = confirm('OK = juntar com os dados atuais\nCancelar = substituir tudo pelo arquivo');
+      if(mode){
+        const ids = new Map(DB.restaurants.map(r=>[r.id,r]));
+        d.restaurants.forEach(r=>{
+          const cur = ids.get(r.id);
+          if(!cur) DB.restaurants.push(r);
+          else { const vids=new Set(cur.visits.map(v=>v.id)); r.visits.forEach(v=>{ if(!vids.has(v.id)) cur.visits.push(v); }); }
+        });
+      } else DB = fixPeople({people:d.people||DB.people, restaurants:d.restaurants});
+      save(); closeSheet(); render(); toast('Backup importado');
+    }catch(err){ toast('Arquivo inválido'); }
+  };
+  const out=document.getElementById('bOut'); if(out) out.onclick=()=>SYNC.signOut();
+  document.getElementById('bDemo').onclick = () => { seedDemo(); closeSheet(); render(); toast('Exemplos adicionados'); };
+  document.getElementById('bWipe').onclick = () => { if(confirm('Apagar todos os restaurantes e avaliações?')){ DB = {people:DB.people, restaurants:[]}; save(); closeSheet(); render(); } };
+}
+
+function seedDemo(){
+  const d = n => { const x=new Date(); x.setDate(x.getDate()-n); return x.toISOString().slice(0,10); };
+  DB.restaurants.push(
+    {id:uid(), name:'Trattoria Exemplo', area:'Centro', cuisine:'Italiana', price:3, prio:3, duo:true, duoDays:[2,3,4], duoPeriod:'jantar', duoRules:'2º prato principal grátis. Só no salão.', notes:'Indicação de amigos: pedir o risoto.', link:'', visits:[]},
+    {id:uid(), name:'Sushi Exemplo', area:'Bairro Novo', cuisine:'Japonesa', price:3, prio:2, duo:true, duoDays:[], duoPeriod:'almoco', duoRules:'Válido de seg a sex no almoço.', notes:'', link:'', visits:[]},
+    {id:uid(), name:'Bistrô Exemplo', area:'Jardins', cuisine:'Francesa', price:4, prio:2, duo:true, duoDays:[1,2,3], duoPeriod:'ambos', duoRules:'', notes:'', link:'', visits:[
+      {id:uid(), date:d(12), occasion:'Jantar', usedDuo:true, paid:180, saved:95, back:'sim', comment:'Melhor magret da vida. Sobremesa fraca.',
+       ratings:[{comida:5,atendimento:4,ambiente:5,custo:4},{comida:5,atendimento:5,ambiente:4,custo:4},{comida:4,atendimento:4,ambiente:5,custo:3}],
+       dishes:[{name:'Magret de pato',verdict:'top'},{name:'Petit gâteau',verdict:'ruim'}]}
+    ]}
+  );
+  save();
+}
+
+render();
+</script>
+</body>
+</html>
