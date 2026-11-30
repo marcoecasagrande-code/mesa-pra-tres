@@ -154,7 +154,7 @@ if(SYNC){
     SYNCED = Object.fromEntries(DB.restaurants.map(r=>[r.id, JSON.stringify(r)]));
     if(st.people) PEOPLE_SYNCED = JSON.stringify(DB.people);
     const a=document.activeElement, isQ=a&&a.id==='fq', pos=isQ?a.selectionStart:0;
-    render();
+    render(); verCompartilhamento();
     if(isQ){ const n=document.getElementById('fq'); n.focus(); n.setSelectionRange(pos,pos); }
   });
 }
@@ -393,6 +393,12 @@ function renderBuscar(){
       ${GOOGLE_PLACES_KEY?`<select class="in" name="minGoogle" style="flex:1">${[[0,'Qualquer nota'],[4,'Nota 4,0+'],[4.3,'Nota 4,3+'],[4.5,'Nota 4,5+']].map(([v,n])=>`<option value="${v}" ${b.minGoogle==v?'selected':''}>${n}</option>`).join('')}</select>`:'<span style="flex:1" class="muted">Fonte: OpenStreetMap (sem notas)</span>'}
       <button class="btn">${b.carregando?'Buscando…':'Buscar'}</button>
     </div>
+    <button type="button" class="btn acc" id="bMaps" style="width:100%;margin-top:8px">🗺️ Ver no Google Maps (com notas)</button>
+  </form>
+  <form id="pf" class="card">
+    <label class="f" style="margin-top:0">Achou no Google Maps? Cole o link ou o texto compartilhado</label>
+    <div class="row"><input class="in" name="t" placeholder="https://maps.app.goo.gl/…" style="flex:1"><button class="btn sm">Adicionar</button></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">No celular com o app instalado, dá para tocar em Compartilhar no Google Maps e escolher Mesa pra Três.</div>
   </form>`;
   if(b.erro) h += `<div class="card" style="border-color:var(--bad)">${esc(b.erro)}</div>`;
   if(b.res===null) return h + `<div class="empty"><b>🔎</b>Busque restaurantes por cidade e cozinha no ${fonte}.<br>Os lugares onde vocês já foram aparecem marcados com a nota de vocês.</div>`;
@@ -430,6 +436,13 @@ function bindBuscar(){
     catch(err){ BUSCA.erro = 'Não consegui buscar agora ('+(err.message||err)+'). Tente de novo.'; BUSCA.res = BUSCA.res||[]; }
     BUSCA.carregando = false; render();
   };
+  document.getElementById('bMaps').onclick = () => {
+    const c = f.cidade.value.trim(), z = f.cozinha.value;
+    if(!c) return toast('Digite a cidade');
+    localStorage.setItem('mesa.cidade', c); BUSCA.cidade = c; BUSCA.cozinha = z;
+    window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(`restaurante ${z?z.toLowerCase()+' ':''}em ${c}`), '_blank', 'noopener');
+  };
+  document.getElementById('pf').onsubmit = e => { e.preventDefault(); adicionarCompartilhado(e.target.t.value); };
   const shown = () => { let r = (BUSCA.res||[]).slice(); if(BUSCA.minGoogle) r = r.filter(p=>(p.rating||0)>=BUSCA.minGoogle); return r; };
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
     const p = shown()[+b.dataset.add];
@@ -437,6 +450,33 @@ function bindBuscar(){
       placeId:p.placeId||'', address:p.address||'', googleRating:p.rating||null, googleCount:p.count||null});
   });
   document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>openDetail(b.dataset.ver));
+}
+
+/* Link/texto compartilhado do Google Maps → novo restaurante */
+function lerCompartilhado(txt){
+  txt = String(txt||'').trim(); if(!txt) return null;
+  const url = (txt.match(/https?:\/\/\S+/)||[''])[0];
+  let name = '', address = '';
+  const m = url.match(/\/maps\/place\/([^/@?]+)/);
+  if(m) name = decodeURIComponent(m[1].replace(/\+/g,' '));
+  const linhas = txt.replace(url,'').split(/\n+/).map(x=>x.trim()).filter(x=>x && !/^https?:/.test(x));
+  if(!name && linhas.length) name = linhas[0];
+  if(linhas.length>1) address = linhas[1];
+  if(!name && !url) return null;
+  return {name, address, link:url};
+}
+function adicionarCompartilhado(txt){
+  const p = lerCompartilhado(txt); if(!p) return toast('Não reconheci o link');
+  const ja = p.name && jaConhecemos(p);
+  if(ja){ toast(visited(ja)?'🔔 Vocês já foram aqui!':'Já está na lista'); return openDetail(ja.id, visited(ja)?'🔔 Vocês já foram aqui':'Já está na lista "Quero ir"'); }
+  openRestForm(null, {name:p.name, area:p.address||BUSCA.cidade||'', address:p.address||'', link:p.link, cuisine:BUSCA.cozinha||''});
+}
+let shareFeito = false;
+function verCompartilhamento(){
+  if(shareFeito) return; const q = new URLSearchParams(location.search);
+  if(!['title','text','url'].some(k=>q.get(k))) return; shareFeito = true;
+  history.replaceState(null,'',location.pathname);
+  adicionarCompartilhado([q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n'));
 }
 
 async function buscaGoogle(b){
