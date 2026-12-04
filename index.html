@@ -344,8 +344,8 @@ function carregarFotos(root){
 }
 const fotoThumb = (id, size=64) => `<img data-foto="${id}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:10px;background:var(--chip)">`;
 
-/* ---------- Pontos do mês ---------- */
-function pontosDoMes(mes){   // mes = 'AAAA-MM'
+/* ---------- Pontos do ano ---------- */
+function pontosDoPeriodo(per){   // per = 'AAAA' (ano) ou 'AAAA-MM'
   const pts = IDX.map(()=>0), det = IDX.map(()=>({visitas:0, novos:0, cozinhas:0}));
   const todas = []; DB.restaurants.forEach(r=>(r.visits||[]).forEach(v=>todas.push({r,v})));
   todas.sort((a,b)=>a.v.date.localeCompare(b.v.date));
@@ -353,7 +353,7 @@ function pontosDoMes(mes){   // mes = 'AAAA-MM'
   todas.forEach(({r,v})=>{
     const primeira = !jaFoi.has(r.id); jaFoi.add(r.id);
     whoOf(v).forEach(i=>{
-      const noMes = v.date.slice(0,7)===mes, coz = norm(r.cuisine), cozNova = coz && !cozPessoa[i].has(coz);
+      const noMes = !v.dataDesconhecida && v.date.startsWith(per), coz = norm(r.cuisine), cozNova = coz && !cozPessoa[i].has(coz);
       if(coz) cozPessoa[i].add(coz);
       if(!noMes || personScore(v,i)==null) return;
       pts[i] += 10; det[i].visitas++;
@@ -542,16 +542,15 @@ function renderRanking(){
     <div class="stat"><b>${money(saved).replace(',00','')}</b><span>economizado</span></div>
     <div class="stat"><b>${money(spent).replace(',00','')}</b><span>gasto</span></div>
   </div>`;
-  const mes = today().slice(0,7), {pts, det} = pontosDoMes(mes);
+  const ano = today().slice(0,4), {pts, det} = pontosDoPeriodo(ano);
   const ordem = IDX.slice().sort((a,b)=>pts[b]-pts[a]);
-  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-1);
-  const ant = d.toISOString().slice(0,7), pa = pontosDoMes(ant).pts, venc = Math.max(...pa);
-  h += `<div class="card"><div class="row between"><b>🏆 Ranking de ${nomeMes(mes)}</b><span class="muted" style="font-size:12px" id="regras">como pontua?</span></div>
+  const ant = String(+ano-1), pa = pontosDoPeriodo(ant).pts, venc = Math.max(...pa);
+  h += `<div class="card"><div class="row between"><b>🏆 Ranking de ${ano}</b><span class="muted" style="font-size:12px" id="regras">como pontua?</span></div>
     ${ordem.map((i,k)=>`<div class="row" style="margin-top:8px"><span style="width:26px;font-size:18px">${pts[i]?['🥇','🥈','🥉'][k]:'·'}</span>
       <b style="flex:1">${esc(DB.people[i])}</b><span class="muted" style="font-size:12px">${det[i].visitas} ${det[i].visitas===1?'avaliação':'avaliações'}${det[i].novos?` · ${det[i].novos} ${det[i].novos===1?'lugar novo':'lugares novos'}`:''}</span>
       <b style="width:54px;text-align:right;color:var(--pri)">${pts[i]} pts</b></div>`).join('')}
-    ${venc?`<div class="muted" style="margin-top:8px;font-size:12px">Campeão de ${nomeMes(ant)}: <b>${esc(nomes(IDX.filter(i=>pa[i]===venc)))}</b> (${venc} pts)</div>`:''}
-    <div class="muted" id="regrasTxt" style="display:none;margin-top:8px;font-size:12px">+10 por avaliação · +10 se for a primeira vez da família no lugar · +5 por cozinha que a pessoa nunca tinha provado · +5 com foto ou comentário.</div>
+    ${venc?`<div class="muted" style="margin-top:8px;font-size:12px">Campeão de ${ant}: <b>${esc(nomes(IDX.filter(i=>pa[i]===venc)))}</b> (${venc} pts)</div>`:''}
+    <div class="muted" id="regrasTxt" style="display:none;margin-top:8px;font-size:12px">+10 por avaliação · +10 se for a primeira vez da família no lugar · +5 por cozinha que a pessoa nunca tinha provado · +5 com foto ou comentário. A contagem zera no dia 1º de janeiro; visitas sem data não contam.</div>
   </div>`;
   if(cid.length) h += `<div class="toolbar"><select id="fcity"><option value="">📍 Todas as cidades</option>${cid.map(c=>`<option ${c===FILTER.city?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
   if(FILTER.city) h += `<div class="sect">Guia da família: ${esc(FILTER.city)}</div>`;
