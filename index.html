@@ -216,14 +216,13 @@ body.no-mapa .fab{display:none}
 @keyframes spShine{to{left:120%}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 
-/* Celular: filtros um embaixo do outro, em largura total */
-@media (max-width:640px){
-  .toolbar input,.toolbar select{flex:1 1 100%;min-width:0;width:100%}
-  #bf .grid2{grid-template-columns:1fr}
-  #bf .row select.in{flex:1 1 100% !important;min-width:0 !important}
-  #bf .row{flex-wrap:wrap}
-  #bf .row > .btn{flex:1 1 100%}
-}
+/* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
+.selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
+.selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
+.selwrap span{white-space:normal;word-break:break-word}
+.selwrap select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;min-width:0}
+.toolbar{flex-wrap:nowrap}
+.toolbar input{min-width:0;font-size:13px}
 </style>
 <script>
 (function(){
@@ -452,6 +451,16 @@ function render(){
   if(TAB==='ranking') m.innerHTML = renderRanking();
   if(TAB==='buscar') m.innerHTML = renderBuscar();
   bindList();
+  quebrarSelects(m);
+}
+function quebrarSelects(root){
+  root.querySelectorAll('.toolbar select').forEach(sel=>{
+    if(sel.parentElement.classList.contains('selwrap')) return;
+    const w=document.createElement('label'); w.className='selwrap';
+    const t=document.createElement('span'); sel.replaceWith(w); w.append(t, sel);
+    const upd=()=>{ t.textContent = sel.options[sel.selectedIndex]?.text || ''; };
+    sel.addEventListener('change', upd); upd();
+  });
 }
 
 function semResultado(){
@@ -468,7 +477,7 @@ function cuisines(){ return [...new Set(DB.restaurants.map(r=>r.cuisine).filter(
 
 function toolbar(showDuoToday){
   return `<div class="toolbar">
-    <input id="fq" placeholder="Buscar nome, bairro…" value="${esc(FILTER.q)}">
+    <input id="fq" placeholder="🔎 Buscar" value="${esc(FILTER.q)}">
     <select id="fc"><option value="">Toda culinária</option>${cuisines().map(c=>`<option ${c===FILTER.cozinha?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <select id="fn"><option value="0">${showDuoToday?'Qualquer nota Google':'Qualquer nota'}</option>${(showDuoToday?[4,4.3,4.5,4.7]:[6,7,8,9]).map(n=>`<option value="${n}" ${FILTER.minNota==n?'selected':''}>${showDuoToday?'Google ':'Nossa nota '}${String(n).replace('.',',')}+</option>`).join('')}</select>
   </div>
