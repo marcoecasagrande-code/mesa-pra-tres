@@ -401,6 +401,7 @@ let BUSCA = {nome:'', cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
 
 const EMAIL_PESSOA = {'marcoecasagrande@gmail.com':0, 'moemapina@gmail.com':1, 'alicecarvalhocasagrande@gmail.com':2};
+const SAUDACAO = {'marcoecasagrande@gmail.com':'Bem-vindo', 'moemapina@gmail.com':'Bem-vinda', 'alicecarvalhocasagrande@gmail.com':'Bem-vinda'};
 function nomeLogado(){
   const u = window.mesaSync && mesaSync.user; if(!u) return '';
   const i = EMAIL_PESSOA[(u.email||'').toLowerCase()];
@@ -409,7 +410,7 @@ function nomeLogado(){
 }
 function header(){
   const quem = nomeLogado();
-  document.getElementById('hdrOla').textContent = quem ? `Boas-vindas, ${quem}` : '';
+  document.getElementById('hdrOla').textContent = quem ? `${SAUDACAO[((mesaSync.user||{}).email||'').toLowerCase()]||'Boas-vindas'}, ${quem}` : '';
   const n = DB.restaurants.length, f = DB.restaurants.filter(visited).length;
   document.getElementById('hdrSub').textContent =
     `${DB.people.slice(0,-1).join(', ')} & ${DB.people.at(-1)} · ${n-f} na fila · ${f} visitados · ${money(totalSaved())} economizados`;
