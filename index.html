@@ -110,6 +110,8 @@ header{background:var(--bg);color:var(--ink);padding-bottom:6px}
 header h1{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:28px;letter-spacing:.5px}
 header .sub{color:var(--muted);opacity:1;font-size:11px;letter-spacing:.6px;text-transform:uppercase}
 header .gear{filter:grayscale(1) brightness(1.6);font-size:18px}
+header .ola{font-family:"Cormorant Garamond",serif;font-style:italic;color:var(--acc);font-size:16px;margin-bottom:-2px;min-height:0}
+header .ola:empty{display:none}
 nav{background:var(--bg);border-bottom:1px solid var(--line);padding:0 8px;gap:0}
 nav button{background:none;border-radius:0;color:var(--muted);font-weight:500;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;padding:12px 2px;border-bottom:2px solid transparent}
 nav button.on{background:none;color:var(--pri);border-bottom-color:var(--pri)}
@@ -223,6 +225,7 @@ body.no-mapa .fab{display:none}
 })();
 </script>
 <header>
+  <div class="ola" id="hdrOla"></div>
   <h1>Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações">⚙️</button></h1>
   <div class="sub" id="hdrSub"></div>
 </header>
@@ -397,7 +400,16 @@ let BUSCA = {nome:'', cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'
 
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
 
+const EMAIL_PESSOA = {'marcoecasagrande@gmail.com':0, 'moemapina@gmail.com':1, 'alicecarvalhocasagrande@gmail.com':2};
+function nomeLogado(){
+  const u = window.mesaSync && mesaSync.user; if(!u) return '';
+  const i = EMAIL_PESSOA[(u.email||'').toLowerCase()];
+  if(i!=null && DB.people[i]) return DB.people[i];
+  return (u.displayName||'').split(' ')[0];
+}
 function header(){
+  const quem = nomeLogado();
+  document.getElementById('hdrOla').textContent = quem ? `Boas-vindas, ${quem}` : '';
   const n = DB.restaurants.length, f = DB.restaurants.filter(visited).length;
   document.getElementById('hdrSub').textContent =
     `${DB.people.slice(0,-1).join(', ')} & ${DB.people.at(-1)} · ${n-f} na fila · ${f} visitados · ${money(totalSaved())} economizados`;
