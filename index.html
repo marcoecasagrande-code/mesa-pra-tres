@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111110"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mesa pra Três">
 <title>Mesa pra Três</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -141,6 +141,19 @@ nav button.on{background:none;color:var(--pri);border-bottom-color:var(--pri)}
 .aviso{border:1px solid var(--pri);color:var(--pri);background:rgba(201,169,110,.08)}
 select,input,textarea{color-scheme:dark}
 a{color:var(--pri)}
+
+/* Barra de abas embaixo, como app nativo */
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:rgba(17,17,16,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-bottom:0;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav#tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;font-size:10px;letter-spacing:.8px}
+nav#tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav#tabs button.on{border:0}
+nav#tabs button.on svg{stroke-width:2}
+header{padding-bottom:12px;border-bottom:1px solid var(--line)}
+main{padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
+.fab{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+.toast{bottom:calc(env(safe-area-inset-bottom) + 150px)}
+html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,.btn,label{-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -149,10 +162,10 @@ a{color:var(--pri)}
   <div class="sub" id="hdrSub"></div>
 </header>
 <nav id="tabs">
-  <button data-tab="quero" class="on">Quero ir</button>
-  <button data-tab="fomos">Já fomos</button>
-  <button data-tab="ranking">Ranking</button>
-  <button data-tab="buscar">🔎 Buscar</button>
+  <button data-tab="quero" class="on"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Quero ir</span></button>
+  <button data-tab="fomos"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 3 3v7M10 3v6M4 3v6a3 3 0 0 0 3 3M17 21V3c-2 1-3 4-3 8h3"/></svg><span>Já fomos</span></button>
+  <button data-tab="ranking"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Ranking</span></button>
+  <button data-tab="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><span>Buscar</span></button>
 </nav>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Adicionar restaurante">+</button>
@@ -972,6 +985,8 @@ function seedDemo(){
 }
 
 render();
+// toque com vibração curta, como no app de treinos
+document.addEventListener('click', e => { if(e.target.closest('button,.btn,.r-card,.stars') && navigator.vibrate) navigator.vibrate(8); }, true);
 </script>
 </body>
 </html>
