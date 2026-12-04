@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* Android: sem edge-to-edge, para a barra de abas não ficar atrás dos botões do sistema */
+if(/Android/i.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width, initial-scale=1');</script>
 <meta name="theme-color" content="#111110"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mesa pra Três">
@@ -151,8 +153,8 @@ select,input,textarea{color-scheme:dark}
 a{color:var(--pri)}
 
 /* Barra de abas embaixo, como app nativo */
-nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:rgba(17,17,16,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-bottom:0;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
-nav#tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;font-size:10px;letter-spacing:.8px}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:rgba(17,17,16,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);border-bottom:0;padding:6px 8px calc(env(safe-area-inset-bottom) + 10px)}
+nav#tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 4px;line-height:1.2;overflow:visible;white-space:nowrap;border:0;font-size:10px;letter-spacing:.4px}
 nav#tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 nav#tabs button.on{border:0}
 nav#tabs button.on svg{stroke-width:2}
