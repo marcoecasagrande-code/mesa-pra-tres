@@ -998,8 +998,6 @@ function openSettings(){
     </div>
     <div class="sect">Começar a partir de exemplos</div>
     <button class="btn sm sec" id="bDemo">Carregar 3 restaurantes de exemplo</button>
-    <div class="sect">Zona de perigo</div>
-    <button class="btn sm warn" id="bWipe">Apagar tudo</button>
     ${SYNC?'<div class="sect">Conta</div><button class="btn sm sec" id="bOut">Sair</button>':''}
     <p class="muted" style="margin-top:16px;font-size:12px">Dica: no celular, abra este arquivo no navegador e use "Adicionar à tela inicial" para ter um atalho como app.</p>
   `);
@@ -1027,7 +1025,6 @@ function openSettings(){
   };
   const out=document.getElementById('bOut'); if(out) out.onclick=()=>SYNC.signOut();
   document.getElementById('bDemo').onclick = () => { seedDemo(); closeSheet(); render(); toast('Exemplos adicionados'); };
-  document.getElementById('bWipe').onclick = () => { if(confirm('Apagar todos os restaurantes e avaliações?')){ DB = {people:DB.people, restaurants:[]}; save(); closeSheet(); render(); } };
 }
 
 function seedDemo(){
