@@ -74,6 +74,8 @@
     saveRest: r => fs.collection(COL).doc(r.id).set(limpa(r)),
     deleteRest: id => fs.collection(COL).doc(id).delete(),
     savePeople: nomes => fs.doc(CONF).set({ nomes: limpa(nomes) }),
+    savePhoto: (id, data) => fs.collection("mesa_fotos").doc(id).set({ data, criado: new Date().toISOString() }),
+    getPhoto: async id => { const d = await fs.collection("mesa_fotos").doc(id).get(); return d.exists ? d.data().data : null; },
     signOut: () => auth.signOut()
   };
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

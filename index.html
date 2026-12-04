@@ -165,17 +165,70 @@ const fmtDate = s => s ? new Date(s+'T12:00').toLocaleDateString('pt-BR',{day:'2
 const today = () => new Date().toISOString().slice(0,10);
 
 /* ============ Cálculos ============ */
-function visitScore(v){
-  // média de todas as notas dadas pelas duas pessoas
-  const vals = [];
-  (v.ratings||[]).forEach(p => CRIT.forEach(c => { if(p && p[c.k]) vals.push(p[c.k]); }));
-  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
-}
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+const whoOf = v => Array.isArray(v.who) && v.who.length ? v.who : IDX;   // visitas antigas: todos foram
 function personScore(v,i){
   const p = (v.ratings||[])[i]; if(!p) return null;
   const vals = CRIT.map(c=>p[c.k]).filter(Boolean);
-  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+  return vals.length ? avg(vals) : (p.geral || null);   // avaliação rápida = só nota geral
 }
+function visitScore(v){ return avg(IDX.map(i=>personScore(v,i)).filter(x=>x!=null)); }
+const nomes = ids => { const n = ids.map(i=>DB.people[i]); return n.length>1 ? n.slice(0,-1).join(', ')+' e '+n.at(-1) : (n[0]||''); };
+function quando(d){
+  const dias = Math.round((new Date(today()+'T12:00') - new Date(d+'T12:00'))/864e5);
+  return dias<=0?'hoje':dias===1?'ontem':dias<7?`há ${dias} dias`:fmtDate(d);
+}
+
+/* ---------- Fotos ---------- */
+const FOTO_CACHE = {};
+async function reduzirFoto(file){
+  const url = await new Promise((ok,no)=>{const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(file);});
+  const img = new Image(); img.src = url; await img.decode();
+  const k = Math.min(1, 1000/Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg', .72);
+}
+async function fotoSalvar(dataUrl){
+  const id = 'f'+uid(); FOTO_CACHE[id] = dataUrl;
+  if(SYNC) await SYNC.savePhoto(id, dataUrl);
+  else { const m = JSON.parse(localStorage.getItem(KEY+'.fotos')||'{}'); m[id]=dataUrl; localStorage.setItem(KEY+'.fotos', JSON.stringify(m)); }
+  return id;
+}
+async function fotoUrl(id){
+  if(FOTO_CACHE[id]) return FOTO_CACHE[id];
+  let u = null;
+  if(SYNC) u = await SYNC.getPhoto(id).catch(()=>null);
+  else u = JSON.parse(localStorage.getItem(KEY+'.fotos')||'{}')[id];
+  return FOTO_CACHE[id] = u;
+}
+function carregarFotos(root){
+  (root||document).querySelectorAll('img[data-foto]').forEach(async im=>{ const u = await fotoUrl(im.dataset.foto); if(u) im.src = u; });
+}
+const fotoThumb = (id, size=64) => `<img data-foto="${id}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:10px;background:var(--chip)">`;
+
+/* ---------- Pontos do mês ---------- */
+function pontosDoMes(mes){   // mes = 'AAAA-MM'
+  const pts = IDX.map(()=>0), det = IDX.map(()=>({visitas:0, novos:0, cozinhas:0}));
+  const todas = []; DB.restaurants.forEach(r=>(r.visits||[]).forEach(v=>todas.push({r,v})));
+  todas.sort((a,b)=>a.v.date.localeCompare(b.v.date));
+  const jaFoi = new Set(), cozPessoa = IDX.map(()=>new Set());
+  todas.forEach(({r,v})=>{
+    const primeira = !jaFoi.has(r.id); jaFoi.add(r.id);
+    whoOf(v).forEach(i=>{
+      const noMes = v.date.slice(0,7)===mes, coz = norm(r.cuisine), cozNova = coz && !cozPessoa[i].has(coz);
+      if(coz) cozPessoa[i].add(coz);
+      if(!noMes || personScore(v,i)==null) return;
+      pts[i] += 10; det[i].visitas++;
+      if(primeira){ pts[i] += 10; det[i].novos++; }
+      if(cozNova){ pts[i] += 5; det[i].cozinhas++; }
+      if((v.photos||[]).length || (v.comment||'').length>=20) pts[i] += 5;
+    });
+  });
+  return {pts, det};
+}
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const nomeMes = m => MESES[+m.slice(5,7)-1];
 function restScore(r){
   const s = (r.visits||[]).map(visitScore).filter(x=>x!=null);
   return s.length ? s.reduce((a,b)=>a+b,0)/s.length : null;
@@ -184,6 +237,7 @@ function restCrit(r,k){
   const vals=[]; (r.visits||[]).forEach(v=>(v.ratings||[]).forEach(p=>{ if(p&&p[k]) vals.push(p[k]); }));
   return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
 }
+function cities(){ return [...new Set(DB.restaurants.map(r=>r.city).filter(Boolean))].sort(); }
 function restPerson(r,i){
   const s=(r.visits||[]).map(v=>personScore(v,i)).filter(x=>x!=null);
   return s.length ? s.reduce((a,b)=>a+b,0)/s.length : null;
@@ -200,7 +254,7 @@ const fmtScore = s => s==null ? '–' : s.toFixed(1).replace('.',',');
 
 /* ============ UI base ============ */
 let TAB = 'quero';
-let FILTER = {q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral', minNota:0};
+let FILTER = {q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral', minNota:0, city:''};
 let BUSCA = {cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'', minGoogle:0, res:null, carregando:false, erro:''};
 
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
@@ -241,7 +295,7 @@ function toolbar(showDuoToday){
   </div>
   ${showDuoToday?`<div class="row between" style="margin:-2px 2px 10px">
     <label class="toggle"><input type="checkbox" id="fduo" ${FILTER.duoHoje?'checked':''}> Só com Duo Gourmet válido hoje (${DAYS[new Date().getDay()]})</label>
-    <button class="btn sm acc" id="btnSorteio">🎲 Sortear</button>
+    <button class="btn sm acc" id="btnSorteio">✨ Onde comer hoje?</button>
   </div>`:''}`;
 }
 function applyFilter(list){
@@ -294,6 +348,17 @@ function renderFomos(){
   let h = toolbar(false);
   if(!DB.restaurants.some(visited)) return h + `<div class="empty"><b>🍷</b>Nenhuma visita ainda.<br>Na aba "Quero ir", toque em <b style="display:inline;font-size:inherit">Fomos!</b> depois de ir a um lugar para avaliar.</div>`;
   if(!list.length) return h + `<div class="empty">Nada com esse filtro.</div>`;
+  if(!FILTER.q && !FILTER.cozinha && !FILTER.minNota){
+    const ult = []; DB.restaurants.forEach(r=>(r.visits||[]).forEach(v=>ult.push({r,v})));
+    ult.sort((a,b)=>b.v.date.localeCompare(a.v.date));
+    h += `<div class="sect" style="margin-top:4px">Últimas da família</div><div class="card" style="padding:6px 12px">${ult.slice(0,5).map(({r,v})=>{
+      const s = visitScore(v);
+      return `<div class="row r-card" data-id="${r.id}" style="padding:6px 0;border-bottom:1px solid var(--line)">
+        ${(v.photos||[]).length?fotoThumb(v.photos[0],42):'<span style="font-size:24px;width:42px;text-align:center">🍽️</span>'}
+        <div style="flex:1;min-width:0;font-size:14px"><b>${esc(nomes(whoOf(v)))}</b> ${whoOf(v).length>1?'foram':'foi'} ao <b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${quando(v.date)}${v.comment?` · “${esc(v.comment.slice(0,60))}${v.comment.length>60?'…':''}”`:''}</div></div>
+        ${s!=null?`<span class="score" style="font-size:13px;min-width:36px;padding:3px">${fmtScore(s)}</span>`:''}
+      </div>`;}).join('')}</div><div class="sect">Todos os lugares</div>`;
+  }
   return h + list.map(r=>{
     const s = restScore(r), v = r.visits.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     return `<div class="card r-card" data-id="${r.id}">
@@ -310,7 +375,9 @@ function renderFomos(){
 }
 
 function renderRanking(){
-  const list = DB.restaurants.filter(visited);
+  const cid = cities();
+  if(FILTER.city && !cid.includes(FILTER.city)) FILTER.city = '';
+  const list = DB.restaurants.filter(visited).filter(r=>!FILTER.city || r.city===FILTER.city);
   const saved = totalSaved();
   const visits = list.reduce((a,r)=>a+r.visits.length,0);
   const spent = list.reduce((a,r)=>a+r.visits.reduce((b,v)=>b+(Number(v.paid)||0),0),0);
@@ -319,7 +386,20 @@ function renderRanking(){
     <div class="stat"><b>${money(saved).replace(',00','')}</b><span>economizado</span></div>
     <div class="stat"><b>${money(spent).replace(',00','')}</b><span>gasto</span></div>
   </div>`;
-  if(!list.length) return h + `<div class="empty"><b>🏆</b>O ranking aparece depois da primeira avaliação.</div>`;
+  const mes = today().slice(0,7), {pts, det} = pontosDoMes(mes);
+  const ordem = IDX.slice().sort((a,b)=>pts[b]-pts[a]);
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-1);
+  const ant = d.toISOString().slice(0,7), pa = pontosDoMes(ant).pts, venc = Math.max(...pa);
+  h += `<div class="card"><div class="row between"><b>🏆 Ranking de ${nomeMes(mes)}</b><span class="muted" style="font-size:12px" id="regras">como pontua?</span></div>
+    ${ordem.map((i,k)=>`<div class="row" style="margin-top:8px"><span style="width:26px;font-size:18px">${pts[i]?['🥇','🥈','🥉'][k]:'·'}</span>
+      <b style="flex:1">${esc(DB.people[i])}</b><span class="muted" style="font-size:12px">${det[i].visitas} ${det[i].visitas===1?'avaliação':'avaliações'}${det[i].novos?` · ${det[i].novos} ${det[i].novos===1?'lugar novo':'lugares novos'}`:''}</span>
+      <b style="width:54px;text-align:right;color:var(--pri)">${pts[i]} pts</b></div>`).join('')}
+    ${venc?`<div class="muted" style="margin-top:8px;font-size:12px">Campeão de ${nomeMes(ant)}: <b>${esc(nomes(IDX.filter(i=>pa[i]===venc)))}</b> (${venc} pts)</div>`:''}
+    <div class="muted" id="regrasTxt" style="display:none;margin-top:8px;font-size:12px">+10 por avaliação · +10 se for a primeira vez da família no lugar · +5 por cozinha que a pessoa nunca tinha provado · +5 com foto ou comentário.</div>
+  </div>`;
+  if(cid.length) h += `<div class="toolbar"><select id="fcity"><option value="">📍 Todas as cidades</option>${cid.map(c=>`<option ${c===FILTER.city?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
+  if(FILTER.city) h += `<div class="sect">Guia da família: ${esc(FILTER.city)}</div>`;
+  if(!list.length) return h + `<div class="empty"><b>🏆</b>${FILTER.city?'Nenhuma avaliação nessa cidade ainda.':'O ranking aparece depois da primeira avaliação.'}</div>`;
   const opts = [['geral','Nota geral'],...CRIT.map(c=>[c.k,c.n]),...IDX.map(i=>['p'+i,DB.people[i]]),['economia','Economia']];
   h += `<div class="toolbar"><select id="frank">${opts.map(([k,n])=>`<option value="${k}" ${FILTER.rankBy===k?'selected':''}>Ordenar por: ${esc(n)}</option>`).join('')}</select></div>`;
   const val = r => {
@@ -354,10 +434,38 @@ function bindList(){
   const d = document.getElementById('fduo'); if(d) d.onchange = e => { FILTER.duoHoje = e.target.checked; render(); };
   const fn = document.getElementById('fn'); if(fn) fn.onchange = e => { FILTER.minNota = +e.target.value; render(); };
   bindBuscar();
+  carregarFotos(document.getElementById('main'));
+  const fcity = document.getElementById('fcity'); if(fcity) fcity.onchange = e => { FILTER.city = e.target.value; render(); };
+  const rg = document.getElementById('regras'); if(rg) rg.onclick = () => { const t=document.getElementById('regrasTxt'); t.style.display = t.style.display?'':'none'; };
   const k = document.getElementById('frank'); if(k) k.onchange = e => { FILTER.rankBy = e.target.value; render(); };
-  const s = document.getElementById('btnSorteio'); if(s) s.onclick = sortear;
+  const s = document.getElementById('btnSorteio'); if(s) s.onclick = ondeComer;
   document.querySelectorAll('[data-visit]').forEach(b=>b.onclick = e => { e.stopPropagation(); openVisitForm(b.dataset.visit); });
   document.querySelectorAll('.r-card').forEach(c=>c.onclick = () => openDetail(c.dataset.id));
+}
+
+function ondeComer(){
+  const cand = DB.restaurants.filter(r=>!visited(r));
+  if(!cand.length) return toast('Adicione restaurantes em "Quero ir" primeiro');
+  // cozinhas comidas nos últimos 30 dias
+  const lim = new Date(); lim.setDate(lim.getDate()-30); const limS = lim.toISOString().slice(0,10);
+  const recentes = new Set(); DB.restaurants.forEach(r=>(r.visits||[]).forEach(v=>{ if(v.date>=limS && r.cuisine) recentes.add(norm(r.cuisine)); }));
+  const sug = cand.map(r=>{
+    let pts = (r.prio||1)*2; const why = [];
+    if(r.prio>=3) why.push('vocês querem muito ir');
+    if(duoToday(r)){ pts += 4; why.push(`Duo Gourmet vale hoje${r.duoPeriod?' ('+PERIODS[r.duoPeriod].toLowerCase()+')':''}`); }
+    else if(r.duo) pts -= 2;
+    if(r.googleRating){ pts += (r.googleRating-4)*6; if(r.googleRating>=4.5) why.push(`Google ★ ${fmtScore(r.googleRating)}`); }
+    if(r.cuisine && !recentes.has(norm(r.cuisine))){ pts += 2; why.push(`faz tempo que não comem ${r.cuisine.toLowerCase()}`); }
+    return {r, pts: pts + Math.random(), why};
+  }).sort((a,b)=>b.pts-a.pts).slice(0,3);
+  openSheet(`<button class="close">×</button><h2>✨ Onde comer hoje?</h2>
+    <div class="muted" style="margin-bottom:8px">Sugestões pela vontade de vocês, pelo Duo de hoje, pela nota do Google e pelas cozinhas que andam faltando.</div>
+    ${sug.map(({r,why},k)=>`<div class="card r-card" data-sug="${r.id}"><div class="row between"><div class="title">${['🥇','🥈','🥉'][k]} ${esc(r.name)}</div></div>
+      ${chipsFor(r)}${why.length?`<div class="muted" style="margin-top:6px">${why.map(esc).join(' · ')}</div>`:''}</div>`).join('')}
+    <div class="row" style="margin-top:6px"><button class="btn sec" id="sugOutra">🔄 Outras</button><button class="btn sec" id="sugSortear">🎲 Sortear qualquer um</button></div>`);
+  document.querySelectorAll('[data-sug]').forEach(c=>c.onclick=()=>openDetail(c.dataset.sug,'✨ Sugestão de hoje'));
+  document.getElementById('sugOutra').onclick = ondeComer;
+  document.getElementById('sugSortear').onclick = sortear;
 }
 
 function sortear(){
@@ -446,7 +554,7 @@ function bindBuscar(){
   const shown = () => { let r = (BUSCA.res||[]).slice(); if(BUSCA.minGoogle) r = r.filter(p=>(p.rating||0)>=BUSCA.minGoogle); return r; };
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
     const p = shown()[+b.dataset.add];
-    openRestForm(null, {name:p.name, area:p.area||BUSCA.cidade, cuisine:BUSCA.cozinha||p.cuisine||'', price:p.price||0, link:p.site||p.maps||'',
+    openRestForm(null, {name:p.name, area:p.area||'', city:BUSCA.cidade, cuisine:BUSCA.cozinha||p.cuisine||'', price:p.price||0, link:p.site||p.maps||'',
       placeId:p.placeId||'', address:p.address||'', googleRating:p.rating||null, googleCount:p.count||null});
   });
   document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>openDetail(b.dataset.ver));
@@ -469,7 +577,7 @@ function adicionarCompartilhado(txt){
   const p = lerCompartilhado(txt); if(!p) return toast('Não reconheci o link');
   const ja = p.name && jaConhecemos(p);
   if(ja){ toast(visited(ja)?'🔔 Vocês já foram aqui!':'Já está na lista'); return openDetail(ja.id, visited(ja)?'🔔 Vocês já foram aqui':'Já está na lista "Quero ir"'); }
-  openRestForm(null, {name:p.name, area:p.address||BUSCA.cidade||'', address:p.address||'', link:p.link, cuisine:BUSCA.cozinha||''});
+  openRestForm(null, {name:p.name, area:'', city:BUSCA.cidade||'', address:p.address||'', link:p.link, cuisine:BUSCA.cozinha||''});
 }
 let shareFeito = false;
 function verCompartilhamento(){
@@ -553,9 +661,11 @@ function openDetail(id, banner){
         <div class="row between"><b>${fmtDate(v.date)}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
           <div class="row"><span class="score ${vs==null?'none':''}" style="font-size:14px;min-width:38px;padding:3px">${fmtScore(vs)}</span>
           <button class="btn sm sec" data-ev="${v.id}">✏️</button></div></div>
-        <table class="rate-tbl"><tr><th></th>${IDX.map(i=>`<th style="text-align:center">${esc(DB.people[i])}</th>`).join('')}</tr>
-          ${CRIT.map(c=>`<tr><td>${c.n}</td>${IDX.map(i=>{const n=(v.ratings||[])[i]?.[c.k];return `<td style="text-align:center;font-weight:700">${n?`<span style="color:var(--acc)">★</span> ${n}`:'<span class="muted">–</span>'}</td>`;}).join('')}</tr>`).join('')}
-        </table>
+        <div class="muted" style="font-size:12px">Foram: ${esc(nomes(whoOf(v)))}</div>
+        ${(v.photos||[]).length?`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${v.photos.map(id=>fotoThumb(id,84)).join('')}</div>`:''}
+        ${whoOf(v).some(i=>CRIT.some(c=>v.ratings?.[i]?.[c.k])) ? `<table class="rate-tbl"><tr><th></th>${whoOf(v).map(i=>`<th style="text-align:center">${esc(DB.people[i])}</th>`).join('')}</tr>
+          ${CRIT.map(c=>`<tr><td>${c.n}</td>${whoOf(v).map(i=>{const n=(v.ratings||[])[i]?.[c.k];return `<td style="text-align:center;font-weight:700">${n?`<span style="color:var(--acc)">★</span> ${n}`:'<span class="muted">–</span>'}</td>`;}).join('')}</tr>`).join('')}
+        </table>` : `<div class="chips">${whoOf(v).map(i=>`<span class="chip">${esc(DB.people[i])}: ★ ${fmtScore(personScore(v,i))}</span>`).join('')}</div>`}
         ${(v.dishes||[]).length?`<div class="chips">${v.dishes.map(d=>`<span class="chip">${d.verdict==='top'?'😍':d.verdict==='ok'?'🙂':'👎'} ${esc(d.name)}</span>`).join('')}</div>`:''}
         <div class="muted" style="margin-top:6px">
           ${v.paid?`Pagamos ${money(v.paid)}`:''}${v.saved?` · Economia ${money(v.saved)}`:''}${v.usedDuo?' · usamos o Duo':''}
@@ -564,6 +674,7 @@ function openDetail(id, banner){
         ${v.comment?`<div style="margin-top:4px">“${esc(v.comment)}”</div>`:''}
       </div>`;}).join('')}
   `);
+  carregarFotos(document.getElementById('sheet'));
   document.getElementById('dEdit').onclick = () => openRestForm(id);
   document.getElementById('dVisit').onclick = () => openVisitForm(id);
   document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>openVisitForm(id,b.dataset.ev));
@@ -578,10 +689,11 @@ function openRestForm(id, preset){
     <form id="rf">
       <label class="f">Nome *</label><input class="in" name="name" required value="${esc(r.name)}" placeholder="Ex.: Cantina da Esquina">
       <div class="grid2">
-        <div><label class="f">Bairro / cidade</label><input class="in" name="area" value="${esc(r.area)}" placeholder="Ex.: Pinheiros"></div>
+        <div><label class="f">Bairro</label><input class="in" name="area" value="${esc(r.area)}" placeholder="Ex.: Batel"></div>
         <div><label class="f">Culinária</label><input class="in" name="cuisine" list="cuisList" value="${esc(r.cuisine)}" placeholder="Ex.: Italiana">
           <datalist id="cuisList">${[...new Set([...cuisines(),'Italiana','Japonesa','Brasileira','Hamburgueria','Pizzaria','Árabe','Mexicana','Francesa','Portuguesa','Peruana','Carnes','Frutos do mar','Vegetariana','Contemporânea','Asiática','Café/Brunch'])].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div>
       </div>
+      <label class="f">Cidade</label><input class="in" name="city" list="cityList" value="${esc(r.city||'')}" placeholder="Ex.: Curitiba"><datalist id="cityList">${cities().map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>
       <div class="grid2">
         <div><label class="f">Faixa de preço</label>
           <div class="seg">${[1,2,3,4].map(p=>`<label><input type="radio" name="price" value="${p}" ${r.price==p?'checked':''}><span>${'$'.repeat(p)}</span></label>`).join('')}</div></div>
@@ -612,7 +724,7 @@ function openRestForm(id, preset){
   f.onsubmit = e => {
     e.preventDefault();
     const data = {
-      name: f.name.value.trim(), area: f.area.value.trim(), cuisine: f.cuisine.value.trim(),
+      name: f.name.value.trim(), area: f.area.value.trim(), city: f.city.value.trim(), cuisine: f.cuisine.value.trim(),
       price: +(f.querySelector('[name=price]:checked')?.value||0), prio: starVal(f,'prio'),
       link: f.link.value.trim(), duo: f.duo.checked,
       duoDays: [...f.querySelectorAll('[name=dd]:checked')].map(x=>+x.value),
@@ -634,7 +746,9 @@ function openRestForm(id, preset){
 /* ---- Form visita / avaliação ---- */
 function openVisitForm(rid, vid){
   const r = DB.restaurants.find(x=>x.id===rid); if(!r) return;
-  const v = vid ? r.visits.find(x=>x.id===vid) : {date:today(), usedDuo:!!r.duo, ratings:IDX.map(()=>({})), dishes:[]};
+  const v = vid ? r.visits.find(x=>x.id===vid) : {date:today(), usedDuo:!!r.duo, ratings:IDX.map(()=>({})), dishes:[], who:IDX.slice(), photos:[]};
+  const who0 = whoOf(v), fotos = (v.photos||[]).slice();
+  const temDetalhe = !!(vid && ((v.dishes||[]).length || v.paid || v.saved || v.back || IDX.some(i=>CRIT.some(c=>v.ratings?.[i]?.[c.k]))));
   const dishRow = (d={}) => `<div class="dish"><input type="text" class="in" placeholder="Prato" value="${esc(d.name)}">
     <select class="in"><option value="top" ${d.verdict==='top'?'selected':''}>😍 Amamos</option><option value="ok" ${d.verdict==='ok'||!d.verdict?'selected':''}>🙂 Ok</option><option value="ruim" ${d.verdict==='ruim'?'selected':''}>👎 Não</option></select>
     <button type="button" class="btn sm sec" data-rm>✕</button></div>`;
@@ -648,10 +762,21 @@ function openVisitForm(rid, vid){
         <div><label class="f">Ocasião</label><input class="in" name="occasion" value="${esc(v.occasion)}" placeholder="Ex.: aniversário"></div>
       </div>
 
-      <div class="sect">Notas</div>
-      ${IDX.map(i=>`<div class="card" style="margin:8px 0 0;padding:8px 12px"><b>${esc(DB.people[i])}</b>
-        <table class="rate-tbl">${CRIT.map(c=>`<tr><td>${c.n}</td><td>${starsInput(`p${i}_`+c.k, v.ratings?.[i]?.[c.k])}</td></tr>`).join('')}</table></div>`).join('')}
-      <div class="muted" style="font-size:12px">Toque na mesma estrela de novo para limpar. Pode deixar em branco quem não avaliou.</div>
+      <label class="f">Quem foi</label>
+      <div class="days">${IDX.map(i=>`<label style="flex:none"><input type="checkbox" name="who" value="${i}" ${who0.includes(i)?'checked':''}><span style="padding:7px 12px">${esc(DB.people[i])}</span></label>`).join('')}</div>
+
+      <div class="sect">Nota</div>
+      ${IDX.map(i=>`<div class="card pcard" data-p="${i}" style="margin:8px 0 0;padding:8px 12px;${who0.includes(i)?'':'display:none'}">
+        <div class="row between"><b>${esc(DB.people[i])}</b>${starsInput(`p${i}_geral`, v.ratings?.[i]?.geral || (personScore(v,i)?Math.round(personScore(v,i)):0))}</div>
+        <div class="crit" style="${temDetalhe?'':'display:none'}"><table class="rate-tbl">${CRIT.map(c=>`<tr><td>${c.n}</td><td>${starsInput(`p${i}_`+c.k, v.ratings?.[i]?.[c.k])}</td></tr>`).join('')}</table></div></div>`).join('')}
+
+      <label class="f">Comentário</label><textarea class="in" name="comment" placeholder="Uma frase sobre a experiência…" style="min-height:54px">${esc(v.comment)}</textarea>
+
+      <label class="f">Fotos</label>
+      <div class="row" id="fotos" style="gap:6px;flex-wrap:wrap"></div>
+      <label class="btn sm sec" style="display:inline-block;margin-top:6px">📷 Adicionar foto<input type="file" accept="image/*" capture="environment" id="fotoIn" hidden></label>
+
+      <details id="mais" ${temDetalhe?'open':''} style="margin-top:14px"><summary class="sect" style="cursor:pointer">Mais detalhes (notas por critério, pratos, conta)</summary>
 
       <div class="sect">Pratos</div>
       <div id="dishes">${(v.dishes||[]).map(dishRow).join('')}</div>
@@ -667,7 +792,7 @@ function openVisitForm(rid, vid){
       <label class="f">Voltaria?</label>
       <div class="seg">${[['sim','👍 Sim'],['talvez','🤷 Talvez'],['nao','👎 Não']].map(([k,n])=>`<label><input type="radio" name="back" value="${k}" ${v.back===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
 
-      <label class="f">Comentário</label><textarea class="in" name="comment" placeholder="O que marcou, o que evitar da próxima vez…">${esc(v.comment)}</textarea>
+      </details>
 
       <div class="row between" style="margin-top:16px">
         ${vid?`<button type="button" class="btn warn" id="vDel">Excluir visita</button>`:'<span></span>'}
@@ -676,15 +801,31 @@ function openVisitForm(rid, vid){
     </form>`);
   const f = document.getElementById('vf');
   bindStars(f);
+  f.querySelectorAll('[name=who]').forEach(c=>c.onchange=()=>{ f.querySelector(`.pcard[data-p="${c.value}"]`).style.display = c.checked?'':'none'; });
+  const mais = document.getElementById('mais');
+  mais.ontoggle = () => f.querySelectorAll('.crit').forEach(x=>x.style.display = mais.open?'':'none');
+  const fotosEl = document.getElementById('fotos');
+  const drawFotos = () => { fotosEl.innerHTML = fotos.map((id,k)=>`<div style="position:relative">${fotoThumb(id,72)}<button type="button" data-rf="${k}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:var(--bad);color:#fff;cursor:pointer">×</button></div>`).join('');
+    fotosEl.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{ fotos.splice(+b.dataset.rf,1); drawFotos(); }); carregarFotos(fotosEl); };
+  drawFotos();
+  document.getElementById('fotoIn').onchange = async e => {
+    const file = e.target.files[0]; if(!file) return;
+    if(fotos.length>=4) return toast('Máximo de 4 fotos');
+    try{ toast('Enviando foto…'); fotos.push(await fotoSalvar(await reduzirFoto(file))); drawFotos(); }
+    catch(err){ toast('Não consegui salvar a foto'); }
+    e.target.value = '';
+  };
   const dishes = document.getElementById('dishes');
   const bindRm = () => dishes.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>b.parentElement.remove());
   bindRm();
   document.getElementById('addDish').onclick = () => { dishes.insertAdjacentHTML('beforeend', dishRow()); bindRm(); dishes.lastElementChild.querySelector('input').focus(); };
   f.onsubmit = e => {
     e.preventDefault();
-    const ratings = IDX.map(i=>Object.fromEntries(CRIT.map(c=>[c.k, starVal(f,`p${i}_${c.k}`)||null])));
+    const who = [...f.querySelectorAll('[name=who]:checked')].map(x=>+x.value);
+    if(!who.length) return toast('Marque quem foi');
+    const ratings = IDX.map(i=>who.includes(i) ? {...Object.fromEntries(CRIT.map(c=>[c.k, starVal(f,`p${i}_${c.k}`)||null])), geral: starVal(f,`p${i}_geral`)||null} : {});
     const data = {
-      date: f.date.value, occasion: f.occasion.value.trim(), ratings,
+      date: f.date.value, occasion: f.occasion.value.trim(), ratings, who, photos: fotos,
       dishes: [...dishes.querySelectorAll('.dish')].map(d=>({name:d.querySelector('input').value.trim(), verdict:d.querySelector('select').value})).filter(d=>d.name),
       usedDuo: f.usedDuo.checked, paid: f.paid.value?+f.paid.value:null, saved: f.saved.value?+f.saved.value:null,
       back: f.querySelector('[name=back]:checked')?.value||'', comment: f.comment.value.trim()
