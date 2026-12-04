@@ -154,6 +154,25 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
 .toast{bottom:calc(env(safe-area-inset-bottom) + 150px)}
 html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 button,.btn,label{-webkit-user-select:none;user-select:none}
+
+/* Mapa */
+body.no-mapa main{max-width:none;padding:0}
+body.no-mapa .fab{display:none}
+#mapaWrap{position:relative;height:calc(100dvh - var(--hdr,96px) - env(safe-area-inset-bottom) - 64px)}
+#mapa{position:absolute;inset:0;background:#0d0d0c}
+.mapa-ctl{position:absolute;z-index:500;left:10px;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mapa-ctl select{flex:1;min-width:140px;padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(26,25,23,.92)}
+.mapa-ctl .btn{white-space:nowrap}
+.mapa-leg{position:absolute;z-index:500;left:10px;bottom:10px;background:rgba(26,25,23,.92);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px;color:var(--muted);display:flex;gap:12px}
+.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;font:600 12px Inter,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.pin.fomos{background:#c9a96e;color:#111;border:2px solid #111}
+.pin.quero{background:#111;border:2px solid #c9a96e;}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1a1917!important;color:var(--ink)!important;border:1px solid var(--line)}
+.leaflet-popup-content{margin:12px 14px!important;font:13px Inter,sans-serif}
+.leaflet-container a.leaflet-popup-close-button{color:var(--muted)}
+.leaflet-control-attribution{background:rgba(17,17,16,.7)!important;color:#777!important;font-size:9px!important}
+.leaflet-control-attribution a{color:#999!important}
+.leaflet-bar a{background:#1a1917!important;color:var(--pri)!important;border-color:var(--line)!important}
 </style>
 </head>
 <body>
@@ -205,6 +224,7 @@ button,.btn,label{-webkit-user-select:none;user-select:none}
   <button data-tab="quero" class="on"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Quero ir</span></button>
   <button data-tab="fomos"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 3 3v7M10 3v6M4 3v6a3 3 0 0 0 3 3M17 21V3c-2 1-3 4-3 8h3"/></svg><span>Já fomos</span></button>
   <button data-tab="ranking"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Ranking</span></button>
+  <button data-tab="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span>Mapa</span></button>
   <button data-tab="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><span>Buscar</span></button>
 </nav>
 <main id="main"></main>
@@ -382,6 +402,12 @@ document.getElementById('sheetBg').onclick = closeSheet;
 function render(){
   header();
   const m = document.getElementById('main');
+  document.body.classList.toggle('no-mapa', TAB==='mapa');
+  if(TAB==='mapa'){
+    if(MAPA.mapa && document.getElementById('mapa')) { atualizarMapa(); return; }
+    m.innerHTML = renderMapa(); bindList(); abrirMapa(); return;
+  }
+  MAPA.mapa = null;
   if(TAB==='quero') m.innerHTML = renderQuero();
   if(TAB==='fomos') m.innerHTML = renderFomos();
   if(TAB==='ranking') m.innerHTML = renderRanking();
@@ -548,7 +574,7 @@ function bindList(){
   const d = document.getElementById('fduo'); if(d) d.onchange = e => { FILTER.duoHoje = e.target.checked; render(); };
   const ig = document.getElementById('irGoogle'); if(ig) ig.onclick = () => irParaBusca(FILTER.q.trim());
   const fn = document.getElementById('fn'); if(fn) fn.onchange = e => { FILTER.minNota = +e.target.value; render(); };
-  bindBuscar();
+  bindBuscar(); bindMapa();
   carregarFotos(document.getElementById('main'));
   const fcity = document.getElementById('fcity'); if(fcity) fcity.onchange = e => { FILTER.city = e.target.value; render(); };
   const rg = document.getElementById('regras'); if(rg) rg.onclick = () => { const t=document.getElementById('regrasTxt'); t.style.display = t.style.display?'':'none'; };
@@ -746,6 +772,85 @@ async function buscaOSM(b){
     return {placeId:'osm:'+x.type+x.id, name:t.name, address:[t['addr:street'],t['addr:housenumber'],t['addr:suburb']].filter(Boolean).join(', '),
       area:t['addr:suburb']||'', cuisine:(t.cuisine||'').split(';')[0].replace(/_/g,' '), site:t.website||t['contact:instagram']||'', rating:null};
   }).sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+
+/* ============ Mapa ============ */
+const MAPA = {mapa:null, camada:null, quero: localStorage.getItem('mesa.mapaQuero')!=='0', cidade:'', localizando:false};
+function carregarLeaflet(){
+  if(window.L) return Promise.resolve();
+  return new Promise((ok,no)=>{
+    const l=document.createElement('link'); l.rel='stylesheet'; l.href='vendor/leaflet.css'; document.head.appendChild(l);
+    const sc=document.createElement('script'); sc.src='vendor/leaflet.js'; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc);
+  });
+}
+const temCoord = r => typeof r.lat==='number' && typeof r.lng==='number';
+function noMapa(){ return DB.restaurants.filter(r => (visited(r) || MAPA.quero) && (!MAPA.cidade || r.city===MAPA.cidade)); }
+function renderMapa(){
+  const cid = cities(), sem = noMapa().filter(r=>!temCoord(r));
+  return `<div id="mapaWrap"><div id="mapa"></div>
+    <div class="mapa-ctl">
+      ${cid.length?`<select id="mCidade"><option value="">📍 Todas as cidades</option>${cid.map(c=>`<option ${c===MAPA.cidade?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}
+      <button class="btn sm ${MAPA.quero?'':'sec'}" id="mQuero">${MAPA.quero?'✓ ':''}Quero ir</button>
+      ${sem.length && GOOGLE_PLACES_KEY?`<button class="btn sm sec" id="mLocalizar">${MAPA.localizando?'Localizando…':`Localizar ${sem.length} sem endereço`}</button>`:''}
+    </div>
+    <div class="mapa-leg"><span><b style="color:var(--pri)">●</b> Já fomos (com a nota)</span>${MAPA.quero?'<span><b style="color:var(--pri)">○</b> Quero ir</span>':''}</div>
+  </div>`;
+}
+async function abrirMapa(){
+  document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight+'px');
+  try{ await carregarLeaflet(); }catch(e){ document.getElementById('mapa').innerHTML='<div class="empty">Não consegui carregar o mapa. Confira a internet.</div>'; return; }
+  if(!document.getElementById('mapa')) return;
+  MAPA.mapa = L.map('mapa', {zoomControl:false, attributionControl:true}).setView([-19.92,-43.94], 12);
+  L.control.zoom({position:'bottomright'}).addTo(MAPA.mapa);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd',
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>'}).addTo(MAPA.mapa);
+  MAPA.camada = L.layerGroup().addTo(MAPA.mapa);
+  atualizarMapa(true);
+  // primeira vez: localizar sozinho os que já foram visitados (são poucos)
+  const semFomos = DB.restaurants.filter(r=>visited(r) && !temCoord(r) && !r.semLocal);
+  if(semFomos.length && GOOGLE_PLACES_KEY) localizar(semFomos);
+}
+function atualizarMapa(enquadrar){
+  if(!MAPA.mapa) return;
+  const ctl = document.querySelector('.mapa-ctl'); if(ctl){ const tmp=document.createElement('div'); tmp.innerHTML=renderMapa(); ctl.replaceWith(tmp.querySelector('.mapa-ctl')); document.querySelector('.mapa-leg').replaceWith(tmp.querySelector('.mapa-leg')); bindMapa(); }
+  MAPA.camada.clearLayers();
+  const pts = [];
+  noMapa().filter(temCoord).sort((a,b)=>visited(a)-visited(b)).forEach(r=>{
+    const f = visited(r), s = f ? restScore(r) : null, tam = f ? 30 : 14;
+    const ic = L.divIcon({className:'', iconSize:[tam,tam], iconAnchor:[tam/2,tam/2],
+      html:`<div class="pin ${f?'fomos':'quero'}" style="width:${tam}px;height:${tam}px">${f?fmtScore(s):''}</div>`});
+    const mk = L.marker([r.lat,r.lng], {icon:ic, zIndexOffset: f?1000:0}).addTo(MAPA.camada);
+    mk.bindPopup(`<div style="font:600 17px 'Cormorant Garamond',serif;color:var(--pri)">${esc(r.name)}</div>
+      <div style="color:var(--muted);margin:2px 0 6px">${esc([r.area,r.cuisine].filter(Boolean).join(' · '))}</div>
+      ${f?`<div>Nota da família: <b>${fmtScore(s)}</b> · ${r.visits.length}×</div>`:(r.duo?`<div>Duo Gourmet${duoToday(r)?' · <b style="color:var(--ok)">vale hoje</b>':''}</div>`:'')}
+      <button class="btn sm" style="margin-top:8px" data-mapa-abrir="${r.id}">Abrir</button>`);
+    pts.push([r.lat,r.lng]);
+  });
+  if(enquadrar && pts.length) MAPA.mapa.fitBounds(pts, {padding:[50,50], maxZoom:15});
+}
+function bindMapa(){
+  const c=document.getElementById('mCidade'); if(c) c.onchange=e=>{ MAPA.cidade=e.target.value; atualizarMapa(true); };
+  const q=document.getElementById('mQuero'); if(q) q.onclick=()=>{ MAPA.quero=!MAPA.quero; localStorage.setItem('mesa.mapaQuero', MAPA.quero?'1':'0'); atualizarMapa(true); };
+  const lo=document.getElementById('mLocalizar'); if(lo) lo.onclick=()=>localizar(noMapa().filter(r=>!temCoord(r) && !r.semLocal));
+}
+document.addEventListener('click', e => { const b=e.target.closest('[data-mapa-abrir]'); if(b) openDetail(b.dataset.mapaAbrir); });
+async function localizar(lista){
+  if(MAPA.localizando || !lista.length) return; MAPA.localizando = true; atualizarMapa();
+  let ok = 0;
+  for(const r of lista){
+    try{
+      const q = [r.name, r.area, r.city || BUSCA.cidade].filter(Boolean).join(' ');
+      const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {method:'POST',
+        headers:{'Content-Type':'application/json','X-Goog-Api-Key':GOOGLE_PLACES_KEY,'X-Goog-FieldMask':'places.id,places.location'},
+        body: JSON.stringify({textQuery:q, languageCode:'pt-BR', regionCode:'BR', pageSize:1})});
+      const j = await resp.json(); const p = (j.places||[])[0];
+      if(p && p.location){ r.lat = p.location.latitude; r.lng = p.location.longitude; if(!r.placeId) r.placeId = p.id; ok++; }
+      else r.semLocal = true;
+    }catch(err){}
+  }
+  save(); MAPA.localizando = false; atualizarMapa(true);
+  toast(`${ok} de ${lista.length} localizados no mapa`);
 }
 
 /* ============ Sheet ============ */
