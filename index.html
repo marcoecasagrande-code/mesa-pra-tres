@@ -510,7 +510,7 @@ function renderFomos(){
       const s = visitScore(v);
       return `<div class="row r-card" data-id="${r.id}" style="padding:6px 0;border-bottom:1px solid var(--line)">
         ${(v.photos||[]).length?fotoThumb(v.photos[0],42):'<span style="font-size:24px;width:42px;text-align:center">🍽️</span>'}
-        <div style="flex:1;min-width:0;font-size:14px"><b>${esc(nomes(whoOf(v)))}</b> ${whoOf(v).length>1?'foram':'foi'} ao <b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${v.dataDesconhecida?'data não informada':quando(v.date)}${v.comment?` · “${esc(v.comment.slice(0,60))}${v.comment.length>60?'…':''}”`:''}</div></div>
+        <div style="flex:1;min-width:0;font-size:14px"><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${v.dataDesconhecida?'data não informada':quando(v.date)}${v.comment?` · “${esc(v.comment.slice(0,60))}${v.comment.length>60?'…':''}”`:''}</div></div>
         ${s!=null?`<span class="score" style="font-size:13px;min-width:36px;padding:3px">${fmtScore(s)}</span>`:''}
       </div>`;}).join('')}</div><div class="sect">Todos os lugares</div>`;
   }
@@ -520,7 +520,7 @@ function renderFomos(){
       <div class="row between">
         <div style="min-width:0">
           <div class="title">${esc(r.name)}</div>
-          <div class="muted">${r.visits.length}× ${r.visits.some(v=>!v.dataDesconhecida)?` · última em ${fmtDate(r.visits.filter(v=>!v.dataDesconhecida).map(v=>v.date).sort().pop())}`:''}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div>
+          <div class="muted">${r.visits.length>1?`${r.visits.length} visitas · `:''}${r.visits.some(v=>!v.dataDesconhecida)?`última em ${fmtDate(r.visits.filter(v=>!v.dataDesconhecida).map(v=>v.date).sort().pop())}`:''}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div>
         </div>
         <div class="score ${s==null?'none':''}">${fmtScore(s)}<small>NOTA</small></div>
       </div>
@@ -864,7 +864,7 @@ function atualizarMapa(enquadrar){
     const mk = L.marker([r.lat,r.lng], {icon:ic, zIndexOffset: f?1000:0}).addTo(MAPA.camada);
     mk.bindPopup(`<div style="font:600 17px 'Cormorant Garamond',serif;color:var(--pri)">${esc(r.name)}</div>
       <div style="color:var(--muted);margin:2px 0 6px">${esc([r.area,r.cuisine].filter(Boolean).join(' · '))}</div>
-      ${f?`<div>Nota da família: <b>${fmtScore(s)}</b> · ${r.visits.length}×</div>`:(r.duo?`<div>Duo Gourmet${duoToday(r)?' · <b style="color:var(--ok)">vale hoje</b>':''}</div>`:'')}
+      ${f?`<div>Nota da família: <b>${fmtScore(s)}</b>${r.visits.length>1?` · ${r.visits.length} visitas`:''}</div>`:(r.duo?`<div>Duo Gourmet${duoToday(r)?' · <b style="color:var(--ok)">vale hoje</b>':''}</div>`:'')}
       <button class="btn sm" style="margin-top:8px" data-mapa-abrir="${r.id}">Abrir</button>`);
     pts.push([r.lat,r.lng]);
   });
