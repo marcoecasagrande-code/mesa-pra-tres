@@ -78,5 +78,14 @@
     getPhoto: async id => { const d = await fs.collection("mesa_fotos").doc(id).get(); return d.exists ? d.data().data : null; },
     signOut: () => auth.signOut()
   };
-  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  // Atualiza sozinho: procura versão nova ao abrir e ao voltar para o app; quando chega, recarrega uma vez.
+  if ("serviceWorker" in navigator) addEventListener("load", () => {
+    const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      const checar = () => reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checar(); });
+      setInterval(checar, 30 * 60 * 1000);
+    }).catch(() => {});
+  });
 })();

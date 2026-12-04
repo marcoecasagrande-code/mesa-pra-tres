@@ -608,8 +608,8 @@ function jaConhecemos(p){
 function renderBuscar(){
   const b = BUSCA, fonte = GOOGLE_PLACES_KEY ? 'Google' : 'OpenStreetMap';
   let h = `<form id="bf" class="card">
-    <label class="f" style="margin-top:0">Nome do restaurante (opcional)</label>
-    <input class="in" name="nome" value="${esc(b.nome)}" placeholder="Ex.: Anella" style="margin-bottom:4px">
+    <label class="f" style="margin-top:0">Nome do restaurante, ou parte dele (opcional)</label>
+    <input class="in" name="nome" value="${esc(b.nome)}" placeholder="Ex.: Anella ou só Anel" style="margin-bottom:4px">
     <div class="grid2">
       <div><label class="f">Cidade</label><input class="in" name="cidade" value="${esc(b.cidade)}" placeholder="Ex.: Curitiba"></div>
       <div><label class="f">Cozinha</label><select class="in" name="cozinha">${Object.keys(COZINHAS).map(c=>`<option value="${esc(c)}" ${c===b.cozinha?'selected':''}>${c||'Todas'}</option>`).join('')}</select></div>
@@ -716,7 +716,7 @@ function verCompartilhamento(){
 function distKm(a,b){ const R=6371, r=x=>x*Math.PI/180, dl=r(b.lat-a.lat), dn=r(b.lng-a.lng);
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 async function buscaGoogle(b){
-  const textQuery = b.nome ? `${b.nome}${b.cidade&&!b.perto?' '+b.cidade:''}` : `restaurante ${b.cozinha?b.cozinha.toLowerCase()+' ':''}${b.perto?'':'em '+b.cidade}`.trim();
+  const textQuery = b.nome ? `${b.nome} restaurante${b.cidade&&!b.perto?' '+b.cidade:''}` : `restaurante ${b.cozinha?b.cozinha.toLowerCase()+' ':''}${b.perto?'':'em '+b.cidade}`.trim();
   const extra = {};
   if(b.aberto) extra.openNow = true;
   if(b.preco) extra.priceLevels = [['','PRICE_LEVEL_INEXPENSIVE','PRICE_LEVEL_MODERATE','PRICE_LEVEL_EXPENSIVE','PRICE_LEVEL_VERY_EXPENSIVE'][b.preco]];
@@ -732,7 +732,7 @@ async function buscaGoogle(b){
     cuisine:p.primaryTypeDisplayName?.text||'', open:p.currentOpeningHours?.openNow,
     lat:p.location?.latitude, lng:p.location?.longitude,
     dist: b.perto && b.pos && p.location ? distKm(b.pos, {lat:p.location.latitude, lng:p.location.longitude}) : null}))
-    .sort((x,y)=> b.perto ? (x.dist??99)-(y.dist??99) : b.nome ? 0 : (y.rating||0)-(x.rating||0));
+    .sort((x,y)=> b.nome ? (norm(y.name).includes(norm(b.nome)) - norm(x.name).includes(norm(b.nome))) || (b.perto ? (x.dist??99)-(y.dist??99) : 0) : b.perto ? (x.dist??99)-(y.dist??99) : (y.rating||0)-(x.rating||0));
 }
 
 async function buscaOSM(b){
