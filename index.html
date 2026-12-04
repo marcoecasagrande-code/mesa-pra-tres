@@ -359,7 +359,7 @@ const fmtScore = s => s==null ? '–' : s.toFixed(1).replace('.',',');
 /* ============ UI base ============ */
 let TAB = 'quero';
 let FILTER = {q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral', minNota:0, city:''};
-let BUSCA = {cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'', minGoogle:0, preco:0, aberto:false, perto:false, pos:null, res:null, carregando:false, erro:''};
+let BUSCA = {nome:'', cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'', minGoogle:0, preco:0, aberto:false, perto:false, pos:null, res:null, carregando:false, erro:''};
 
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
 
@@ -389,6 +389,16 @@ function render(){
   bindList();
 }
 
+function semResultado(){
+  const q = FILTER.q.trim();
+  return `<div class="empty">${q?`Nenhum restaurante "${esc(q)}" na lista de vocês.`:'Nada com esse filtro.'}
+    ${q?`<div style="margin-top:14px"><button class="btn" id="irGoogle">Procurar "${esc(q)}" no Google</button></div>`:''}</div>`;
+}
+function irParaBusca(nome){
+  BUSCA.nome = nome; FILTER.q = ''; TAB = 'buscar';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='buscar'));
+  render(); document.getElementById('bf')?.requestSubmit();
+}
 function cuisines(){ return [...new Set(DB.restaurants.map(r=>r.cuisine).filter(Boolean))].sort(); }
 
 function toolbar(showDuoToday){
@@ -431,7 +441,7 @@ function renderQuero(){
   const all = DB.restaurants.filter(r=>!visited(r)).length;
   let h = toolbar(true);
   if(!all) return h + `<div class="empty"><b>📝</b>Sua lista está vazia.<br>Toque no <b style="display:inline;font-size:inherit">+</b> para adicionar um restaurante do Duo Gourmet (ou qualquer outro) que vocês querem conhecer.</div>`;
-  if(!list.length) return h + `<div class="empty">Nada com esse filtro.</div>`;
+  if(!list.length) return h + semResultado();
   return h + list.map(r=>`
     <div class="card r-card" data-id="${r.id}">
       <div class="row between">
@@ -451,7 +461,7 @@ function renderFomos(){
   list.sort((a,b)=>(lastVisit(b)||'').localeCompare(lastVisit(a)||''));
   let h = toolbar(false);
   if(!DB.restaurants.some(visited)) return h + `<div class="empty"><b>🍷</b>Nenhuma visita ainda.<br>Na aba "Quero ir", toque em <b style="display:inline;font-size:inherit">Fomos!</b> depois de ir a um lugar para avaliar.</div>`;
-  if(!list.length) return h + `<div class="empty">Nada com esse filtro.</div>`;
+  if(!list.length) return h + semResultado();
   if(!FILTER.q && !FILTER.cozinha && !FILTER.minNota){
     const ult = []; DB.restaurants.forEach(r=>(r.visits||[]).forEach(v=>ult.push({r,v})));
     ult.sort((a,b)=>b.v.date.localeCompare(a.v.date));
@@ -536,6 +546,7 @@ function bindList(){
   if(q) q.oninput = e => { FILTER.q = e.target.value; const pos=e.target.selectionStart; render(); const n=document.getElementById('fq'); n.focus(); n.setSelectionRange(pos,pos); };
   const c = document.getElementById('fc'); if(c) c.onchange = e => { FILTER.cozinha = e.target.value; render(); };
   const d = document.getElementById('fduo'); if(d) d.onchange = e => { FILTER.duoHoje = e.target.checked; render(); };
+  const ig = document.getElementById('irGoogle'); if(ig) ig.onclick = () => irParaBusca(FILTER.q.trim());
   const fn = document.getElementById('fn'); if(fn) fn.onchange = e => { FILTER.minNota = +e.target.value; render(); };
   bindBuscar();
   carregarFotos(document.getElementById('main'));
@@ -597,6 +608,8 @@ function jaConhecemos(p){
 function renderBuscar(){
   const b = BUSCA, fonte = GOOGLE_PLACES_KEY ? 'Google' : 'OpenStreetMap';
   let h = `<form id="bf" class="card">
+    <label class="f" style="margin-top:0">Nome do restaurante (opcional)</label>
+    <input class="in" name="nome" value="${esc(b.nome)}" placeholder="Ex.: Anella" style="margin-bottom:4px">
     <div class="grid2">
       <div><label class="f">Cidade</label><input class="in" name="cidade" value="${esc(b.cidade)}" placeholder="Ex.: Curitiba"></div>
       <div><label class="f">Cozinha</label><select class="in" name="cozinha">${Object.keys(COZINHAS).map(c=>`<option value="${esc(c)}" ${c===b.cozinha?'selected':''}>${c||'Todas'}</option>`).join('')}</select></div>
@@ -621,7 +634,7 @@ function renderBuscar(){
   if(b.res===null) return h + `<div class="empty"><b>🔎</b>Busque restaurantes por cidade e cozinha no ${fonte}.<br>Os lugares onde vocês já foram aparecem marcados com a nota de vocês.</div>`;
   let res = b.res.slice();
   if(b.minGoogle) res = res.filter(p => (p.rating||0) >= b.minGoogle);
-  if(!res.length) return h + `<div class="empty">Nada encontrado.</div>`;
+  if(!res.length) return h + `<div class="empty">Nada encontrado.${b.aberto||b.preco||b.minGoogle||b.cozinha?'<br>Tente tirar algum filtro (aberto agora, preço, nota ou cozinha).':''}</div>`;
   const fomos = res.filter(p=>{const r=jaConhecemos(p); return r&&visited(r);}).length;
   if(fomos) h += `<div class="card aviso">🔔 ${fomos>1?`Vocês já foram a ${fomos} destes lugares. Eles estão marcados`:'Vocês já foram a um destes lugares. Ele está marcado'} abaixo.</div>`;
   return h + res.map((p,i)=>{
@@ -632,7 +645,7 @@ function renderBuscar(){
     return `<div class="card" style="${r&&visited(r)?'border:2px solid var(--ok)':''}">
       <div class="row between">
         <div style="min-width:0"><div class="title">${esc(p.name)}</div><div class="muted">${esc(p.address||'')}</div></div>
-        ${p.rating?`<div class="score">${fmtScore(p.rating)}<small>${p.count?p.count+' AV.':'GOOGLE'}</small></div>`:''}
+        ${p.rating?`<div class="score">${fmtScore(p.rating)}<small>${p.count?(p.count>=1000?(p.count/1000).toFixed(1).replace('.',',').replace(',0','')+' mil':p.count):'GOOGLE'}</small></div>`:''}
       </div>
       <div class="chips">${selo}${p.open===true?'<span class="chip today">Aberto agora</span>':p.open===false?'<span class="chip no">Fechado</span>':''}${p.dist!=null?`<span class="chip">${p.dist<1?Math.round(p.dist*1000)+' m':p.dist.toFixed(1).replace('.',',')+' km'}</span>`:''}${p.cuisine?`<span class="chip">${esc(p.cuisine)}</span>`:''}${p.price?`<span class="chip">${'$'.repeat(p.price)}</span>`:''}</div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -646,9 +659,9 @@ function bindBuscar(){
   const f = document.getElementById('bf'); if(!f) return;
   f.onsubmit = async e => {
     e.preventDefault();
-    BUSCA.cidade = f.cidade.value.trim(); BUSCA.cozinha = f.cozinha.value; BUSCA.minGoogle = +(f.minGoogle?.value||0);
+    BUSCA.nome = f.nome.value.trim(); BUSCA.cidade = f.cidade.value.trim(); BUSCA.cozinha = f.cozinha.value; BUSCA.minGoogle = +(f.minGoogle?.value||0);
     BUSCA.preco = +(f.preco?.value||0); BUSCA.aberto = !!f.aberto?.checked; BUSCA.perto = !!f.perto?.checked;
-    if(!BUSCA.cidade && !BUSCA.perto) return toast('Digite a cidade ou marque "Perto de mim"');
+    if(!BUSCA.nome && !BUSCA.cidade && !BUSCA.perto) return toast('Digite um nome, a cidade ou marque "Perto de mim"');
     if(BUSCA.perto){ try{ BUSCA.pos = await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),no,{timeout:10000})); }
       catch(err){ return toast('Não consegui sua localização. Libere o acesso no navegador.'); } }
     localStorage.setItem('mesa.cidade', BUSCA.cidade);
@@ -703,7 +716,7 @@ function verCompartilhamento(){
 function distKm(a,b){ const R=6371, r=x=>x*Math.PI/180, dl=r(b.lat-a.lat), dn=r(b.lng-a.lng);
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 async function buscaGoogle(b){
-  const textQuery = `restaurante ${b.cozinha?b.cozinha.toLowerCase()+' ':''}${b.perto?'':'em '+b.cidade}`.trim();
+  const textQuery = b.nome ? `${b.nome}${b.cidade&&!b.perto?' '+b.cidade:''}` : `restaurante ${b.cozinha?b.cozinha.toLowerCase()+' ':''}${b.perto?'':'em '+b.cidade}`.trim();
   const extra = {};
   if(b.aberto) extra.openNow = true;
   if(b.preco) extra.priceLevels = [['','PRICE_LEVEL_INEXPENSIVE','PRICE_LEVEL_MODERATE','PRICE_LEVEL_EXPENSIVE','PRICE_LEVEL_VERY_EXPENSIVE'][b.preco]];
@@ -711,7 +724,7 @@ async function buscaGoogle(b){
   const r = await fetch('https://places.googleapis.com/v1/places:searchText', {method:'POST',
     headers:{'Content-Type':'application/json','X-Goog-Api-Key':GOOGLE_PLACES_KEY,
       'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.rating,places.userRatingCount,places.priceLevel,places.googleMapsUri,places.websiteUri,places.primaryTypeDisplayName,places.location,places.currentOpeningHours.openNow'},
-    body: JSON.stringify({textQuery, languageCode:'pt-BR', regionCode:'BR', includedType:'restaurant', pageSize:20, ...extra, ...(b.minGoogle?{minRating:b.minGoogle}:{})})});
+    body: JSON.stringify({textQuery, languageCode:'pt-BR', regionCode:'BR', ...(b.nome?{}:{includedType:'restaurant'}), pageSize:20, ...extra, ...(b.minGoogle?{minRating:b.minGoogle}:{})})});
   const j = await r.json(); if(!r.ok) throw new Error(j.error?.message || r.status);
   const PL = {PRICE_LEVEL_INEXPENSIVE:1, PRICE_LEVEL_MODERATE:2, PRICE_LEVEL_EXPENSIVE:3, PRICE_LEVEL_VERY_EXPENSIVE:4};
   return (j.places||[]).map(p=>({placeId:p.id, name:p.displayName?.text||'', address:p.shortFormattedAddress||p.formattedAddress||'',
@@ -719,7 +732,7 @@ async function buscaGoogle(b){
     cuisine:p.primaryTypeDisplayName?.text||'', open:p.currentOpeningHours?.openNow,
     lat:p.location?.latitude, lng:p.location?.longitude,
     dist: b.perto && b.pos && p.location ? distKm(b.pos, {lat:p.location.latitude, lng:p.location.longitude}) : null}))
-    .sort((x,y)=> b.perto ? (x.dist??99)-(y.dist??99) : (y.rating||0)-(x.rating||0));
+    .sort((x,y)=> b.perto ? (x.dist??99)-(y.dist??99) : b.nome ? 0 : (y.rating||0)-(x.rating||0));
 }
 
 async function buscaOSM(b){
