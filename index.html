@@ -97,6 +97,10 @@ select.nota{width:84px;padding:6px 8px;text-align:center;font-weight:600}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 a{color:var(--pri2)}
+.segurando{position:relative;overflow:hidden}
+.segurando::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);animation:segurar 3s linear forwards;pointer-events:none}
+@keyframes segurar{to{width:100%}}
+.r-card,.visit{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 <style>/* Tema Noite */
 :root{--bg:#111110;--card:#1a1917;--ink:#ece5d8;--muted:#958c7f;--line:#2b2925;--pri:#c9a96e;--pri2:#c9a96e;--acc:#c9a96e;--ok:#8fae86;--bad:#c96a52;--chip:#23211e;--r:6px}
@@ -592,7 +596,33 @@ function bindList(){
   const k = document.getElementById('frank'); if(k) k.onchange = e => { FILTER.rankBy = e.target.value; render(); };
   const s = document.getElementById('btnSorteio'); if(s) s.onclick = ondeComer;
   document.querySelectorAll('[data-visit]').forEach(b=>b.onclick = e => { e.stopPropagation(); openVisitForm(b.dataset.visit); });
-  document.querySelectorAll('.r-card').forEach(c=>c.onclick = () => openDetail(c.dataset.id));
+  document.querySelectorAll('.r-card').forEach(c=>{ c.onclick = () => openDetail(c.dataset.id); segurar(c, () => editarNotaSegurando(c.dataset.id)); });
+}
+
+
+/* ---- Segurar 3 s para editar a nota ---- */
+const SEGURAR_MS = 3000;
+function segurar(el, fn){
+  let t=null, x=0, y=0;
+  const parar = () => { clearTimeout(t); t=null; el.classList.remove('segurando'); };
+  el.addEventListener('pointerdown', e => {
+    if(e.target.closest('button,a,input,select,textarea')) return;
+    x=e.clientX; y=e.clientY; el.classList.add('segurando');
+    t = setTimeout(() => { parar(); el._segurou = Date.now(); if(navigator.vibrate) navigator.vibrate([20,40,20]); fn(); }, SEGURAR_MS);
+  });
+  el.addEventListener('pointermove', e => { if(t && Math.hypot(e.clientX-x, e.clientY-y) > 12) parar(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => el.addEventListener(ev, parar));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('click', e => { if(el._segurou && Date.now()-el._segurou < 800){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+function ultimaVisita(r){
+  return (r.visits||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+}
+function editarNotaSegurando(id){
+  const r = DB.restaurants.find(x=>x.id===id); if(!r) return;
+  const v = ultimaVisita(r);
+  closeSheet && closeSheet();
+  if(v) openVisitForm(id, v.id); else openRestForm(id);
 }
 
 function ondeComer(){
@@ -913,7 +943,7 @@ function openDetail(id, banner){
     ${s!=null?`<div class="sect">Média ${fmtScore(s)} em ${visits.length} visita(s)</div>`:''}
     ${visits.map(v=>{
       const vs=visitScore(v);
-      return `<div class="visit">
+      return `<div class="visit" data-segurar="${v.id}">
         <div class="row between"><b>${v.dataDesconhecida?'Data não informada':fmtDate(v.date)}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
           <div class="row"><span class="score ${vs==null?'none':''}" style="font-size:14px;min-width:38px;padding:3px">${fmtScore(vs)}</span>
           <button class="btn sm sec" data-ev="${v.id}">✏️</button></div></div>
@@ -934,6 +964,7 @@ function openDetail(id, banner){
   document.getElementById('dEdit').onclick = () => openRestForm(id);
   document.getElementById('dVisit').onclick = () => openVisitForm(id);
   document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>openVisitForm(id,b.dataset.ev));
+  document.querySelectorAll('[data-segurar]').forEach(el=>segurar(el, ()=>openVisitForm(id, el.dataset.segurar)));
 }
 
 /* ---- Form restaurante ---- */
