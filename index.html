@@ -157,6 +157,46 @@ button,.btn,label{-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <svg viewBox="0 0 200 200" class="sp-logo">
+    <circle class="sp-c1" cx="100" cy="100" r="62"/>
+    <circle class="sp-c2" cx="100" cy="100" r="50"/>
+    <path class="sp-gf" d="M28 62v76M22 62v22a6 6 0 0 0 12 0V62"/>
+    <path class="sp-fc" d="M172 138V62c-6 4-9 14-9 30h9"/>
+    <text class="sp-3" x="100" y="101" text-anchor="middle" dominant-baseline="central">3</text>
+  </svg>
+  <div class="sp-nome">Mesa pra Três</div>
+  <div class="sp-sub">planejar · provar · avaliar</div>
+</div>
+<style>
+#splash{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 40%,#1d1b18 0%,#111110 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,visibility .6s;color:#c9a96e}
+#splash.sai{opacity:0;visibility:hidden}
+.sp-logo{width:150px;height:150px;overflow:visible}
+.sp-logo circle,.sp-logo path{fill:none;stroke:#c9a96e;stroke-linecap:round;stroke-linejoin:round}
+.sp-c1{stroke-width:2.2;stroke-dasharray:390;stroke-dashoffset:390;animation:spDraw 1s cubic-bezier(.6,0,.3,1) .1s forwards;transform:rotate(-90deg);transform-origin:100px 100px}
+.sp-c2{stroke-width:1;stroke-dasharray:315;stroke-dashoffset:315;animation:spDraw 1s cubic-bezier(.6,0,.3,1) .35s forwards;transform:rotate(90deg);transform-origin:100px 100px;opacity:.7}
+.sp-gf,.sp-fc{stroke-width:2.2;stroke-dasharray:140;stroke-dashoffset:140;animation:spDraw .7s ease-out .7s forwards}
+.sp-3{font:600 64px "Cormorant Garamond",Georgia,serif;fill:#c9a96e;opacity:0;animation:spPop .6s cubic-bezier(.2,1.4,.4,1) .9s forwards;transform-origin:100px 100px}
+.sp-nome{font:600 34px "Cormorant Garamond",Georgia,serif;letter-spacing:6px;margin-top:22px;opacity:0;animation:spUp .8s ease-out 1.15s forwards;color:#ece5d8}
+.sp-sub{font:500 10px Inter,system-ui,sans-serif;letter-spacing:3.5px;text-transform:uppercase;margin-top:10px;opacity:0;animation:spUp .8s ease-out 1.4s forwards}
+.sp-logo::after{content:""}
+#splash::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(201,169,110,.07),transparent);animation:spShine 1.4s ease-in-out 1.2s forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px);letter-spacing:10px}to{opacity:1;transform:none}}
+@keyframes spShine{to{left:120%}}
+@media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+<script>
+(function(){
+  var sp=document.getElementById('splash'), ja=false;
+  try{ ja = sessionStorage.getItem('mesa.splash')==='1'; sessionStorage.setItem('mesa.splash','1'); }catch(e){}
+  function sair(){ if(!sp.classList.contains('sai')){ sp.classList.add('sai'); setTimeout(function(){ sp.remove(); }, 700); } }
+  if(ja){ sp.remove(); return; }
+  sp.addEventListener('click', sair);
+  setTimeout(sair, 2700);
+})();
+</script>
 <header>
   <h1>Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações">⚙️</button></h1>
   <div class="sub" id="hdrSub"></div>
