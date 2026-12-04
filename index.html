@@ -101,6 +101,7 @@ a{color:var(--pri2)}
 .segurando::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);animation:segurar 3s linear forwards;pointer-events:none}
 @keyframes segurar{to{width:100%}}
 .r-card,.visit{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tiles-escuro{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
 </style>
 <style>/* Tema Noite */
 :root{--bg:#111110;--card:#1a1917;--ink:#ece5d8;--muted:#958c7f;--line:#2b2925;--pri:#c9a96e;--pri2:#c9a96e;--acc:#c9a96e;--ok:#8fae86;--bad:#c96a52;--chip:#23211e;--r:6px}
@@ -844,8 +845,9 @@ async function abrirMapa(){
   if(!document.getElementById('mapa')) return;
   MAPA.mapa = L.map('mapa', {zoomControl:false, attributionControl:true}).setView([-19.92,-43.94], 12);
   L.control.zoom({position:'bottomright'}).addTo(MAPA.mapa);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd',
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>'}).addTo(MAPA.mapa);
+  // mapa do OpenStreetMap (o CARTO passou a exigir chave); escurecido por CSS para combinar com o app
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, className:'tiles-escuro',
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(MAPA.mapa);
   MAPA.camada = L.layerGroup().addTo(MAPA.mapa);
   atualizarMapa(true);
   // primeira vez: localizar sozinho os que já foram visitados (são poucos)
