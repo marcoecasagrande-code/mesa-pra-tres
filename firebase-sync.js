@@ -21,11 +21,11 @@
   const limpa = v => JSON.parse(JSON.stringify(v));
 
   /* ---------- Tela de login ---------- */
-  const css = `#fb-login{position:fixed;inset:0;z-index:99999;background:#1f4d3a;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,system-ui,sans-serif}
-  #fb-login .box{background:#fffdf8;border-radius:22px;padding:28px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
-  #fb-login img{width:88px;height:88px;border-radius:22px}#fb-login h1{font-size:26px;margin:12px 0 4px;color:#2a2520}
-  #fb-login p{color:#7a7066;font-size:14px;margin:0 0 18px}#fb-login button{width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;background:#1f4d3a;color:#fff;cursor:pointer}
-  #fb-login .sec{background:#efe7d6;color:#2a2520;margin-top:10px}#fb-login #fb-gis{display:flex;justify-content:center;min-height:44px}#fb-login .err{color:#c0533a;font-size:13px;margin-top:12px;min-height:1em}`;
+  const css = `#fb-login{position:fixed;inset:0;z-index:99999;background:#111110;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,system-ui,sans-serif}
+  #fb-login .box{background:#1a1917;border:1px solid #2b2925;color:#ece5d8;border-radius:22px;padding:28px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  #fb-login img{width:88px;height:88px;border-radius:22px}#fb-login h1{font-size:26px;margin:12px 0 4px;color:#c9a96e;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:30px}
+  #fb-login p{color:#7a7066;font-size:14px;margin:0 0 18px}#fb-login button{width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:15px;background:#c9a96e;color:#111;cursor:pointer}
+  #fb-login .sec{background:none;border:1px solid #2b2925;color:#ece5d8;margin-top:10px}#fb-login #fb-gis{display:flex;justify-content:center;min-height:44px}#fb-login .err{color:#c0533a;font-size:13px;margin-top:12px;min-height:1em}`;
   let tela = null;
   function mostrarLogin(msg, sair) {
     if (!tela) { const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); tela = document.createElement("div"); tela.id = "fb-login"; document.body.appendChild(tela); }

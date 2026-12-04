@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f4d3a">
+<meta name="theme-color" content="#111110"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mesa pra Três">
 <title>Mesa pra Três</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-sync.js"></script>
@@ -96,10 +97,55 @@ textarea.in{min-height:70px;resize:vertical}
 .toast.show{opacity:1}
 a{color:var(--pri2)}
 </style>
+<style>/* Tema Noite */
+:root{--bg:#111110;--card:#1a1917;--ink:#ece5d8;--muted:#958c7f;--line:#2b2925;--pri:#c9a96e;--pri2:#c9a96e;--acc:#c9a96e;--ok:#8fae86;--bad:#c96a52;--chip:#23211e;--r:6px}
+html,body{font-family:Inter,system-ui,sans-serif;font-size:14.5px;letter-spacing:.1px}
+header{background:var(--bg);color:var(--ink);padding-bottom:6px}
+header h1{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:28px;letter-spacing:.5px}
+header .sub{color:var(--muted);opacity:1;font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+header .gear{filter:grayscale(1) brightness(1.6);font-size:18px}
+nav{background:var(--bg);border-bottom:1px solid var(--line);padding:0 8px;gap:0}
+nav button{background:none;border-radius:0;color:var(--muted);font-weight:500;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;padding:12px 2px;border-bottom:2px solid transparent}
+nav button.on{background:none;color:var(--pri);border-bottom-color:var(--pri)}
+.card{border-color:var(--line);border-radius:var(--r);padding:16px}
+.title{font-family:"Cormorant Garamond",serif;font-size:21px;font-weight:600;letter-spacing:.2px}
+.score{background:none;border:1px solid var(--pri);color:var(--pri);font-family:"Cormorant Garamond",serif;font-size:22px;font-weight:600;border-radius:50%;width:52px;height:52px;min-width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;line-height:1}
+.score small{font-family:Inter;font-size:7px;letter-spacing:1px;margin-top:2px}
+.score.none{border-color:var(--line);color:var(--muted);background:none}
+.chip{background:none;border:1px solid var(--line);color:var(--muted);font-size:11px;letter-spacing:.3px;padding:2px 9px}
+.chip.duo{background:none;border-color:var(--pri);color:var(--pri);font-weight:600}
+.chip.today{background:none;border-color:var(--ok);color:var(--ok)}
+.btn{background:var(--pri);color:#111;border-radius:999px;font-weight:600;letter-spacing:.4px}
+.btn.sec{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn.acc{background:none;border:1px solid var(--pri);color:var(--pri)}
+.btn.sm{padding:6px 14px;font-size:12px}
+.fab{background:var(--pri);color:#111;font-weight:300;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.sect{color:var(--pri);font-weight:500;font-size:11px;letter-spacing:2.2px}
+.toolbar input,.toolbar select,.in{background:var(--card);border-color:var(--line);border-radius:var(--r)}
+.stat{border-radius:var(--r)}
+.stat b{font-family:"Cormorant Garamond",serif;font-size:26px;font-weight:600}
+.stat span{text-transform:uppercase;letter-spacing:1px;font-size:10px}
+.bar{height:3px;background:var(--line)}.bar i{background:var(--pri)}
+.sheet{background:#151413}
+.sheet h2{font-family:"Cormorant Garamond",serif;font-size:26px;font-weight:600}
+.stars button{color:#3a3732}
+.empty b{filter:grayscale(1);opacity:.5}
+.score,.stat b,.title{font-variant-numeric:lining-nums}
+
+.chip.no{background:none;color:#6d665c;border-color:var(--line)}
+.days span,.seg{background:var(--chip)}
+.days input:checked+span{background:var(--pri);color:#111}
+.seg input:checked+span{background:#2e2b27;box-shadow:none;color:var(--pri)}
+.btn.warn{background:none;border:1px solid var(--bad);color:var(--bad)}
+.toast{background:var(--pri);color:#111}
+.aviso{border:1px solid var(--pri);color:var(--pri);background:rgba(201,169,110,.08)}
+select,input,textarea{color-scheme:dark}
+a{color:var(--pri)}
+</style>
 </head>
 <body>
 <header>
-  <h1>🍽️ Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações">⚙️</button></h1>
+  <h1>Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações">⚙️</button></h1>
   <div class="sub" id="hdrSub"></div>
 </header>
 <nav id="tabs">
@@ -255,7 +301,7 @@ const fmtScore = s => s==null ? '–' : s.toFixed(1).replace('.',',');
 /* ============ UI base ============ */
 let TAB = 'quero';
 let FILTER = {q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral', minNota:0, city:''};
-let BUSCA = {cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'', minGoogle:0, res:null, carregando:false, erro:''};
+let BUSCA = {cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'', minGoogle:0, preco:0, aberto:false, perto:false, pos:null, res:null, carregando:false, erro:''};
 
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
 
@@ -494,13 +540,18 @@ function renderBuscar(){
   const b = BUSCA, fonte = GOOGLE_PLACES_KEY ? 'Google' : 'OpenStreetMap';
   let h = `<form id="bf" class="card">
     <div class="grid2">
-      <div><label class="f">Cidade</label><input class="in" name="cidade" required value="${esc(b.cidade)}" placeholder="Ex.: Curitiba"></div>
+      <div><label class="f">Cidade</label><input class="in" name="cidade" value="${esc(b.cidade)}" placeholder="Ex.: Curitiba"></div>
       <div><label class="f">Cozinha</label><select class="in" name="cozinha">${Object.keys(COZINHAS).map(c=>`<option value="${esc(c)}" ${c===b.cozinha?'selected':''}>${c||'Todas'}</option>`).join('')}</select></div>
     </div>
     <div class="row" style="margin-top:8px">
       ${GOOGLE_PLACES_KEY?`<select class="in" name="minGoogle" style="flex:1">${[[0,'Qualquer nota'],[4,'Nota 4,0+'],[4.3,'Nota 4,3+'],[4.5,'Nota 4,5+']].map(([v,n])=>`<option value="${v}" ${b.minGoogle==v?'selected':''}>${n}</option>`).join('')}</select>`:'<span style="flex:1" class="muted">Fonte: OpenStreetMap (sem notas)</span>'}
       <button class="btn">${b.carregando?'Buscando…':'Buscar'}</button>
     </div>
+    ${GOOGLE_PLACES_KEY?`<div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <select class="in" name="preco" style="flex:1;min-width:120px">${[[0,'Qualquer preço'],[1,'$'],[2,'$$'],[3,'$$$'],[4,'$$$$']].map(([v,n])=>`<option value="${v}" ${b.preco==v?'selected':''}>${n}</option>`).join('')}</select>
+      <label class="toggle"><input type="checkbox" name="aberto" ${b.aberto?'checked':''}> Aberto agora</label>
+      <label class="toggle"><input type="checkbox" name="perto" ${b.perto?'checked':''}> Perto de mim</label>
+    </div>`:''}
     <button type="button" class="btn acc" id="bMaps" style="width:100%;margin-top:8px">🗺️ Ver no Google Maps (com notas)</button>
   </form>
   <form id="pf" class="card">
@@ -514,7 +565,7 @@ function renderBuscar(){
   if(b.minGoogle) res = res.filter(p => (p.rating||0) >= b.minGoogle);
   if(!res.length) return h + `<div class="empty">Nada encontrado.</div>`;
   const fomos = res.filter(p=>{const r=jaConhecemos(p); return r&&visited(r);}).length;
-  if(fomos) h += `<div class="card" style="background:var(--pri);color:#fff;border:0">🔔 ${fomos>1?`Vocês já foram a ${fomos} destes lugares. Eles estão marcados`:'Vocês já foram a um destes lugares. Ele está marcado'} abaixo.</div>`;
+  if(fomos) h += `<div class="card aviso">🔔 ${fomos>1?`Vocês já foram a ${fomos} destes lugares. Eles estão marcados`:'Vocês já foram a um destes lugares. Ele está marcado'} abaixo.</div>`;
   return h + res.map((p,i)=>{
     const r = jaConhecemos(p), s = r && visited(r) ? restScore(r) : null;
     const selo = r ? (visited(r)
@@ -523,9 +574,9 @@ function renderBuscar(){
     return `<div class="card" style="${r&&visited(r)?'border:2px solid var(--ok)':''}">
       <div class="row between">
         <div style="min-width:0"><div class="title">${esc(p.name)}</div><div class="muted">${esc(p.address||'')}</div></div>
-        ${p.rating?`<div class="score" style="background:var(--acc)">${fmtScore(p.rating)}<small>${p.count?p.count+' AV.':'GOOGLE'}</small></div>`:''}
+        ${p.rating?`<div class="score">${fmtScore(p.rating)}<small>${p.count?p.count+' AV.':'GOOGLE'}</small></div>`:''}
       </div>
-      <div class="chips">${selo}${p.cuisine?`<span class="chip">${esc(p.cuisine)}</span>`:''}${p.price?`<span class="chip">${'$'.repeat(p.price)}</span>`:''}</div>
+      <div class="chips">${selo}${p.open===true?'<span class="chip today">Aberto agora</span>':p.open===false?'<span class="chip no">Fechado</span>':''}${p.dist!=null?`<span class="chip">${p.dist<1?Math.round(p.dist*1000)+' m':p.dist.toFixed(1).replace('.',',')+' km'}</span>`:''}${p.cuisine?`<span class="chip">${esc(p.cuisine)}</span>`:''}${p.price?`<span class="chip">${'$'.repeat(p.price)}</span>`:''}</div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
         ${r?`<button class="btn sm sec" data-ver="${r.id}">Abrir</button>`:`<button class="btn sm" data-add="${i}">+ Quero ir</button>`}
         <a class="btn sm sec" target="_blank" rel="noopener" href="${esc(p.maps || 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+(p.address||b.cidade)))}">📍 Mapa</a>
@@ -538,6 +589,10 @@ function bindBuscar(){
   f.onsubmit = async e => {
     e.preventDefault();
     BUSCA.cidade = f.cidade.value.trim(); BUSCA.cozinha = f.cozinha.value; BUSCA.minGoogle = +(f.minGoogle?.value||0);
+    BUSCA.preco = +(f.preco?.value||0); BUSCA.aberto = !!f.aberto?.checked; BUSCA.perto = !!f.perto?.checked;
+    if(!BUSCA.cidade && !BUSCA.perto) return toast('Digite a cidade ou marque "Perto de mim"');
+    if(BUSCA.perto){ try{ BUSCA.pos = await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),no,{timeout:10000})); }
+      catch(err){ return toast('Não consegui sua localização. Libere o acesso no navegador.'); } }
     localStorage.setItem('mesa.cidade', BUSCA.cidade);
     BUSCA.carregando = true; BUSCA.erro = ''; render();
     try { BUSCA.res = GOOGLE_PLACES_KEY ? await buscaGoogle(BUSCA) : await buscaOSM(BUSCA); }
@@ -555,7 +610,7 @@ function bindBuscar(){
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
     const p = shown()[+b.dataset.add];
     openRestForm(null, {name:p.name, area:p.area||'', city:BUSCA.cidade, cuisine:BUSCA.cozinha||p.cuisine||'', price:p.price||0, link:p.site||p.maps||'',
-      placeId:p.placeId||'', address:p.address||'', googleRating:p.rating||null, googleCount:p.count||null});
+      placeId:p.placeId||'', address:p.address||'', googleRating:p.rating||null, googleCount:p.count||null, lat:p.lat??null, lng:p.lng??null});
   });
   document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>openDetail(b.dataset.ver));
 }
@@ -587,17 +642,26 @@ function verCompartilhamento(){
   adicionarCompartilhado([q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n'));
 }
 
+function distKm(a,b){ const R=6371, r=x=>x*Math.PI/180, dl=r(b.lat-a.lat), dn=r(b.lng-a.lng);
+  const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 async function buscaGoogle(b){
-  const textQuery = `restaurante ${b.cozinha?b.cozinha.toLowerCase()+' ':''}em ${b.cidade}`;
+  const textQuery = `restaurante ${b.cozinha?b.cozinha.toLowerCase()+' ':''}${b.perto?'':'em '+b.cidade}`.trim();
+  const extra = {};
+  if(b.aberto) extra.openNow = true;
+  if(b.preco) extra.priceLevels = [['','PRICE_LEVEL_INEXPENSIVE','PRICE_LEVEL_MODERATE','PRICE_LEVEL_EXPENSIVE','PRICE_LEVEL_VERY_EXPENSIVE'][b.preco]];
+  if(b.perto && b.pos) extra.locationBias = {circle:{center:{latitude:b.pos.lat, longitude:b.pos.lng}, radius:5000}};
   const r = await fetch('https://places.googleapis.com/v1/places:searchText', {method:'POST',
     headers:{'Content-Type':'application/json','X-Goog-Api-Key':GOOGLE_PLACES_KEY,
-      'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.rating,places.userRatingCount,places.priceLevel,places.googleMapsUri,places.websiteUri,places.primaryTypeDisplayName'},
-    body: JSON.stringify({textQuery, languageCode:'pt-BR', regionCode:'BR', includedType:'restaurant', pageSize:20, ...(b.minGoogle?{minRating:b.minGoogle}:{})})});
+      'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.rating,places.userRatingCount,places.priceLevel,places.googleMapsUri,places.websiteUri,places.primaryTypeDisplayName,places.location,places.currentOpeningHours.openNow'},
+    body: JSON.stringify({textQuery, languageCode:'pt-BR', regionCode:'BR', includedType:'restaurant', pageSize:20, ...extra, ...(b.minGoogle?{minRating:b.minGoogle}:{})})});
   const j = await r.json(); if(!r.ok) throw new Error(j.error?.message || r.status);
   const PL = {PRICE_LEVEL_INEXPENSIVE:1, PRICE_LEVEL_MODERATE:2, PRICE_LEVEL_EXPENSIVE:3, PRICE_LEVEL_VERY_EXPENSIVE:4};
   return (j.places||[]).map(p=>({placeId:p.id, name:p.displayName?.text||'', address:p.shortFormattedAddress||p.formattedAddress||'',
     rating:p.rating||null, count:p.userRatingCount||null, price:PL[p.priceLevel]||0, maps:p.googleMapsUri||'', site:p.websiteUri||'',
-    cuisine:p.primaryTypeDisplayName?.text||''})).sort((a,b)=>(b.rating||0)-(a.rating||0));
+    cuisine:p.primaryTypeDisplayName?.text||'', open:p.currentOpeningHours?.openNow,
+    lat:p.location?.latitude, lng:p.location?.longitude,
+    dist: b.perto && b.pos && p.location ? distKm(b.pos, {lat:p.location.latitude, lng:p.location.longitude}) : null}))
+    .sort((x,y)=> b.perto ? (x.dist??99)-(y.dist??99) : (y.rating||0)-(x.rating||0));
 }
 
 async function buscaOSM(b){
