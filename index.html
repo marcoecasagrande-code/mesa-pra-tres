@@ -465,6 +465,8 @@ function chipsFor(r){
   }
   if(r.cuisine) c.push(`<span class="chip">${esc(r.cuisine)}</span>`);
   if(r.price) c.push(`<span class="chip">${'$'.repeat(r.price)}</span>`);
+  if(r.conforto!=null) c.push(`<span class="chip">🪑 ${fmtNota(r.conforto)}</span>`);
+  if(r.acessivel) c.push(`<span class="chip">♿ ${r.acessivel==='sim'?'acessível':r.acessivel==='parcial'?'acessível em parte':'não acessível'}</span>`);
   if(r.googleRating) c.push(`<span class="chip">Google ★ ${fmtScore(r.googleRating)}${r.googleCount?` (${r.googleCount})`:''}</span>`);
   return `<div class="chips">${c.join('')}</div>`;
 }
@@ -504,7 +506,7 @@ function renderFomos(){
       const s = visitScore(v);
       return `<div class="row r-card" data-id="${r.id}" style="padding:6px 0;border-bottom:1px solid var(--line)">
         ${(v.photos||[]).length?fotoThumb(v.photos[0],42):'<span style="font-size:24px;width:42px;text-align:center">🍽️</span>'}
-        <div style="flex:1;min-width:0;font-size:14px"><b>${esc(nomes(whoOf(v)))}</b> ${whoOf(v).length>1?'foram':'foi'} ao <b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${quando(v.date)}${v.comment?` · “${esc(v.comment.slice(0,60))}${v.comment.length>60?'…':''}”`:''}</div></div>
+        <div style="flex:1;min-width:0;font-size:14px"><b>${esc(nomes(whoOf(v)))}</b> ${whoOf(v).length>1?'foram':'foi'} ao <b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${v.dataDesconhecida?'data não informada':quando(v.date)}${v.comment?` · “${esc(v.comment.slice(0,60))}${v.comment.length>60?'…':''}”`:''}</div></div>
         ${s!=null?`<span class="score" style="font-size:13px;min-width:36px;padding:3px">${fmtScore(s)}</span>`:''}
       </div>`;}).join('')}</div><div class="sect">Todos os lugares</div>`;
   }
@@ -514,7 +516,7 @@ function renderFomos(){
       <div class="row between">
         <div style="min-width:0">
           <div class="title">${esc(r.name)}</div>
-          <div class="muted">${r.visits.length}× · última em ${fmtDate(lastVisit(r))}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div>
+          <div class="muted">${r.visits.length}× ${r.visits.some(v=>!v.dataDesconhecida)?` · última em ${fmtDate(r.visits.filter(v=>!v.dataDesconhecida).map(v=>v.date).sort().pop())}`:''}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div>
         </div>
         <div class="score ${s==null?'none':''}">${fmtScore(s)}<small>NOTA</small></div>
       </div>
@@ -912,7 +914,7 @@ function openDetail(id, banner){
     ${visits.map(v=>{
       const vs=visitScore(v);
       return `<div class="visit">
-        <div class="row between"><b>${fmtDate(v.date)}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
+        <div class="row between"><b>${v.dataDesconhecida?'Data não informada':fmtDate(v.date)}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
           <div class="row"><span class="score ${vs==null?'none':''}" style="font-size:14px;min-width:38px;padding:3px">${fmtScore(vs)}</span>
           <button class="btn sm sec" data-ev="${v.id}">✏️</button></div></div>
         <div class="muted" style="font-size:12px">Foram: ${esc(nomes(whoOf(v)))}</div>
@@ -948,11 +950,15 @@ function openRestForm(id, preset){
           <datalist id="cuisList">${[...new Set([...cuisines(),'Italiana','Japonesa','Brasileira','Hamburgueria','Pizzaria','Árabe','Mexicana','Francesa','Portuguesa','Peruana','Carnes','Frutos do mar','Vegetariana','Contemporânea','Asiática','Café/Brunch'])].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist></div>
       </div>
       <label class="f">Cidade</label><input class="in" name="city" list="cityList" value="${esc(r.city||'')}" placeholder="Ex.: Curitiba"><datalist id="cityList">${cities().map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>
+      <label class="f">Faixa de preço (por pessoa, sem drinks e sobremesa)</label>
+      <div class="seg">${[1,2,3,4,5].map(p=>`<label><input type="radio" name="price" value="${p}" ${r.price==p?'checked':''}><span>${'$'.repeat(p)}</span></label>`).join('')}</div>
+      <div class="muted" style="font-size:11px;margin-top:4px">$ até R$ 75 · $$ até 120 · $$$ até 150 · $$$$ até 200 · $$$$$ até 250</div>
       <div class="grid2">
-        <div><label class="f">Faixa de preço</label>
-          <div class="seg">${[1,2,3,4].map(p=>`<label><input type="radio" name="price" value="${p}" ${r.price==p?'checked':''}><span>${'$'.repeat(p)}</span></label>`).join('')}</div></div>
         <div><label class="f">Vontade de ir</label>${starsInput('prio', r.prio)}</div>
+        <div><label class="f">🪑 Conforto (0 a 10)</label>${notaInput('conforto', r.conforto)}</div>
       </div>
+      <label class="f">♿ Acessibilidade</label>
+      <div class="seg">${[['','Não sei'],['sim','Acessível'],['parcial','Em parte'],['nao','Não']].map(([k,n])=>`<label><input type="radio" name="acessivel" value="${k}" ${(r.acessivel||'')===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
       <label class="f">Link (Instagram, site, Maps)</label><input class="in" name="link" type="url" value="${esc(r.link)}" placeholder="https://">
 
       <div class="sect">Duo Gourmet</div>
@@ -980,7 +986,7 @@ function openRestForm(id, preset){
     const data = {
       name: f.name.value.trim(), area: f.area.value.trim(), city: f.city.value.trim(), cuisine: f.cuisine.value.trim(),
       price: +(f.querySelector('[name=price]:checked')?.value||0), prio: starVal(f,'prio'),
-      link: f.link.value.trim(), duo: f.duo.checked,
+      link: f.link.value.trim(), duo: f.duo.checked, conforto: notaVal(f,'conforto'), acessivel: f.querySelector('[name=acessivel]:checked')?.value||'',
       duoDays: [...f.querySelectorAll('[name=dd]:checked')].map(x=>+x.value),
       duoPeriod: f.querySelector('[name=duoPeriod]:checked')?.value||'',
       duoRules: f.duoRules.value.trim(), notes: f.notes.value.trim()
