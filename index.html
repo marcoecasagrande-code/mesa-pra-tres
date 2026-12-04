@@ -181,11 +181,16 @@ const NP = 3; // número de pessoas que avaliam
 const IDX = [...Array(NP).keys()];
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const CRIT = [
-  {k:'comida', n:'Comida'},
-  {k:'atendimento', n:'Atendimento'},
   {k:'ambiente', n:'Ambiente'},
-  {k:'custo', n:'Custo-benefício'}
+  {k:'som', n:'Som'},
+  {k:'entradas', n:'Entradas'},
+  {k:'principal', n:'Prato principal'},
+  {k:'sobremesa', n:'Sobremesa'},
+  {k:'drinks', n:'Drinks e bebidas'}
 ];
+// critérios da primeira versão: ainda contam na nota das visitas antigas
+const CRIT_ANTIGOS = [{k:'comida', n:'Comida'},{k:'atendimento', n:'Atendimento'},{k:'custo', n:'Custo-benefício'}];
+const CRIT_TODOS = [...CRIT, ...CRIT_ANTIGOS];
 const PERIODS = {almoco:'Almoço', jantar:'Jantar', ambos:'Almoço e jantar'};
 
 function blank(){ return {people:['Marco','Pessoa 2','Pessoa 3'], restaurants:[]}; }
@@ -228,7 +233,7 @@ const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
 const whoOf = v => Array.isArray(v.who) && v.who.length ? v.who : IDX;   // visitas antigas: todos foram
 function personScore(v,i){
   const p = (v.ratings||[])[i]; if(!p) return null;
-  const vals = CRIT.map(c=>p[c.k]).filter(Boolean);
+  const vals = CRIT_TODOS.map(c=>p[c.k]).filter(Boolean);
   return vals.length ? avg(vals) : (p.geral || null);   // avaliação rápida = só nota geral
 }
 function visitScore(v){ return avg(IDX.map(i=>personScore(v,i)).filter(x=>x!=null)); }
@@ -740,8 +745,8 @@ function openDetail(id, banner){
           <button class="btn sm sec" data-ev="${v.id}">✏️</button></div></div>
         <div class="muted" style="font-size:12px">Foram: ${esc(nomes(whoOf(v)))}</div>
         ${(v.photos||[]).length?`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${v.photos.map(id=>fotoThumb(id,84)).join('')}</div>`:''}
-        ${whoOf(v).some(i=>CRIT.some(c=>v.ratings?.[i]?.[c.k])) ? `<table class="rate-tbl"><tr><th></th>${whoOf(v).map(i=>`<th style="text-align:center">${esc(DB.people[i])}</th>`).join('')}</tr>
-          ${CRIT.map(c=>`<tr><td>${c.n}</td>${whoOf(v).map(i=>{const n=(v.ratings||[])[i]?.[c.k];return `<td style="text-align:center;font-weight:700">${n?`<span style="color:var(--acc)">★</span> ${n}`:'<span class="muted">–</span>'}</td>`;}).join('')}</tr>`).join('')}
+        ${whoOf(v).some(i=>CRIT_TODOS.some(c=>v.ratings?.[i]?.[c.k])) ? `<table class="rate-tbl"><tr><th></th>${whoOf(v).map(i=>`<th style="text-align:center">${esc(DB.people[i])}</th>`).join('')}</tr>
+          ${CRIT_TODOS.filter(c=>whoOf(v).some(i=>v.ratings?.[i]?.[c.k])).map(c=>`<tr><td>${c.n}</td>${whoOf(v).map(i=>{const n=(v.ratings||[])[i]?.[c.k];return `<td style="text-align:center;font-weight:700">${n?`<span style="color:var(--acc)">★</span> ${n}`:'<span class="muted">–</span>'}</td>`;}).join('')}</tr>`).join('')}
         </table>` : `<div class="chips">${whoOf(v).map(i=>`<span class="chip">${esc(DB.people[i])}: ★ ${fmtScore(personScore(v,i))}</span>`).join('')}</div>`}
         ${(v.dishes||[]).length?`<div class="chips">${v.dishes.map(d=>`<span class="chip">${d.verdict==='top'?'😍':d.verdict==='ok'?'🙂':'👎'} ${esc(d.name)}</span>`).join('')}</div>`:''}
         <div class="muted" style="margin-top:6px">
@@ -825,7 +830,7 @@ function openVisitForm(rid, vid){
   const r = DB.restaurants.find(x=>x.id===rid); if(!r) return;
   const v = vid ? r.visits.find(x=>x.id===vid) : {date:today(), usedDuo:!!r.duo, ratings:IDX.map(()=>({})), dishes:[], who:IDX.slice(), photos:[]};
   const who0 = whoOf(v), fotos = (v.photos||[]).slice();
-  const temDetalhe = !!(vid && ((v.dishes||[]).length || v.paid || v.saved || v.back || IDX.some(i=>CRIT.some(c=>v.ratings?.[i]?.[c.k]))));
+  const temDetalhe = !!(vid && ((v.dishes||[]).length || v.paid || v.saved || v.back));
   const dishRow = (d={}) => `<div class="dish"><input type="text" class="in" placeholder="Prato" value="${esc(d.name)}">
     <select class="in"><option value="top" ${d.verdict==='top'?'selected':''}>😍 Amamos</option><option value="ok" ${d.verdict==='ok'||!d.verdict?'selected':''}>🙂 Ok</option><option value="ruim" ${d.verdict==='ruim'?'selected':''}>👎 Não</option></select>
     <button type="button" class="btn sm sec" data-rm>✕</button></div>`;
@@ -844,8 +849,9 @@ function openVisitForm(rid, vid){
 
       <div class="sect">Nota</div>
       ${IDX.map(i=>`<div class="card pcard" data-p="${i}" style="margin:8px 0 0;padding:8px 12px;${who0.includes(i)?'':'display:none'}">
-        <div class="row between"><b>${esc(DB.people[i])}</b>${starsInput(`p${i}_geral`, v.ratings?.[i]?.geral || (personScore(v,i)?Math.round(personScore(v,i)):0))}</div>
-        <div class="crit" style="${temDetalhe?'':'display:none'}"><table class="rate-tbl">${CRIT.map(c=>`<tr><td>${c.n}</td><td>${starsInput(`p${i}_`+c.k, v.ratings?.[i]?.[c.k])}</td></tr>`).join('')}</table></div></div>`).join('')}
+        <div class="row between"><b>${esc(DB.people[i])}</b><span class="muted media" data-p="${i}"></span></div>
+        <table class="rate-tbl">${CRIT.map(c=>`<tr><td>${c.n}</td><td>${starsInput(`p${i}_`+c.k, v.ratings?.[i]?.[c.k])}</td></tr>`).join('')}</table></div>`).join('')}
+      <div class="muted" style="font-size:12px;margin-top:4px">Deixe em branco o que não pediram (por exemplo, sobremesa). Toque de novo na estrela para limpar.</div>
 
       <label class="f">Comentário</label><textarea class="in" name="comment" placeholder="Uma frase sobre a experiência…" style="min-height:54px">${esc(v.comment)}</textarea>
 
@@ -853,7 +859,7 @@ function openVisitForm(rid, vid){
       <div class="row" id="fotos" style="gap:6px;flex-wrap:wrap"></div>
       <label class="btn sm sec" style="display:inline-block;margin-top:6px">📷 Adicionar foto<input type="file" accept="image/*" capture="environment" id="fotoIn" hidden></label>
 
-      <details id="mais" ${temDetalhe?'open':''} style="margin-top:14px"><summary class="sect" style="cursor:pointer">Mais detalhes (notas por critério, pratos, conta)</summary>
+      <details id="mais" ${temDetalhe?'open':''} style="margin-top:14px"><summary class="sect" style="cursor:pointer">Mais detalhes (pratos, conta)</summary>
 
       <div class="sect">Pratos</div>
       <div id="dishes">${(v.dishes||[]).map(dishRow).join('')}</div>
@@ -880,7 +886,8 @@ function openVisitForm(rid, vid){
   bindStars(f);
   f.querySelectorAll('[name=who]').forEach(c=>c.onchange=()=>{ f.querySelector(`.pcard[data-p="${c.value}"]`).style.display = c.checked?'':'none'; });
   const mais = document.getElementById('mais');
-  mais.ontoggle = () => f.querySelectorAll('.crit').forEach(x=>x.style.display = mais.open?'':'none');
+  const medias = () => f.querySelectorAll('.media').forEach(m=>{ const i=m.dataset.p, vals=CRIT.map(c=>starVal(f,`p${i}_${c.k}`)).filter(Boolean); m.textContent = vals.length?`média ${fmtScore(avg(vals))}`:''; });
+  f.addEventListener('click', e => { if(e.target.closest('.stars')) setTimeout(medias); }); medias();
   const fotosEl = document.getElementById('fotos');
   const drawFotos = () => { fotosEl.innerHTML = fotos.map((id,k)=>`<div style="position:relative">${fotoThumb(id,72)}<button type="button" data-rf="${k}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:var(--bad);color:#fff;cursor:pointer">×</button></div>`).join('');
     fotosEl.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{ fotos.splice(+b.dataset.rf,1); drawFotos(); }); carregarFotos(fotosEl); };
@@ -900,7 +907,7 @@ function openVisitForm(rid, vid){
     e.preventDefault();
     const who = [...f.querySelectorAll('[name=who]:checked')].map(x=>+x.value);
     if(!who.length) return toast('Marque quem foi');
-    const ratings = IDX.map(i=>who.includes(i) ? {...Object.fromEntries(CRIT.map(c=>[c.k, starVal(f,`p${i}_${c.k}`)||null])), geral: starVal(f,`p${i}_geral`)||null} : {});
+    const ratings = IDX.map(i=>who.includes(i) ? {...Object.fromEntries(CRIT.map(c=>[c.k, starVal(f,`p${i}_${c.k}`)||null])), geral: (v.ratings?.[i]?.geral && !CRIT.some(c=>starVal(f,`p${i}_${c.k}`))) ? v.ratings[i].geral : null} : {});
     const data = {
       date: f.date.value, occasion: f.occasion.value.trim(), ratings, who, photos: fotos,
       dishes: [...dishes.querySelectorAll('.dish')].map(d=>({name:d.querySelector('input').value.trim(), verdict:d.querySelector('select').value})).filter(d=>d.name),
@@ -977,7 +984,7 @@ function seedDemo(){
     {id:uid(), name:'Sushi Exemplo', area:'Bairro Novo', cuisine:'Japonesa', price:3, prio:2, duo:true, duoDays:[], duoPeriod:'almoco', duoRules:'Válido de seg a sex no almoço.', notes:'', link:'', visits:[]},
     {id:uid(), name:'Bistrô Exemplo', area:'Jardins', cuisine:'Francesa', price:4, prio:2, duo:true, duoDays:[1,2,3], duoPeriod:'ambos', duoRules:'', notes:'', link:'', visits:[
       {id:uid(), date:d(12), occasion:'Jantar', usedDuo:true, paid:180, saved:95, back:'sim', comment:'Melhor magret da vida. Sobremesa fraca.',
-       ratings:[{comida:5,atendimento:4,ambiente:5,custo:4},{comida:5,atendimento:5,ambiente:4,custo:4},{comida:4,atendimento:4,ambiente:5,custo:3}],
+       ratings:[{ambiente:5,som:4,entradas:4,principal:5,sobremesa:2,drinks:4},{ambiente:4,som:4,entradas:5,principal:5,sobremesa:3,drinks:5},{ambiente:5,som:3,entradas:4,principal:4,sobremesa:2}],
        dishes:[{name:'Magret de pato',verdict:'top'},{name:'Petit gâteau',verdict:'ruim'}]}
     ]}
   );
