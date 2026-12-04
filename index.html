@@ -413,7 +413,7 @@ const fmtNota = n => String(Math.round(n*100)/100).replace('.',',');
 
 /* ============ UI base ============ */
 let TAB = 'quero';
-let FILTER = {q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral', minNota:0, city:''};
+let FILTER = {bib:false, bibN:60, q:'', duoHoje:false, cozinha:'', sort:'prio', rankBy:'geral', minNota:0, city:''};
 let BUSCA = {nome:'', cidade: localStorage.getItem('mesa.cidade')||'', cozinha:'', minGoogle:0, preco:0, aberto:false, perto:false, pos:null, res:null, carregando:false, erro:''};
 
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
@@ -431,7 +431,7 @@ function header(){
   document.getElementById('hdrOla').textContent = quem ? `${SAUDACAO[((mesaSync.user||{}).email||'').toLowerCase()]||'Boas-vindas'}, ${quem}` : '';
   const n = DB.restaurants.length, f = DB.restaurants.filter(visited).length;
   document.getElementById('hdrSub').textContent =
-    `${DB.people.slice(0,-1).join(', ')} & ${DB.people.at(-1)} · ${n-f} na fila · ${f} visitados · ${money(totalSaved())} economizados`;
+    `${DB.people.slice(0,-1).join(', ')} & ${DB.people.at(-1)} · ${DB.restaurants.filter(r=>!visited(r)&&naLista(r)).length} em Quero ir · ${f} visitados · ${money(totalSaved())} economizados`;
 }
 
 document.getElementById('tabs').onclick = e => {
@@ -482,6 +482,8 @@ function irParaBusca(nome){
 }
 function cuisines(){ return [...new Set(DB.restaurants.map(r=>r.cuisine).filter(Boolean))].sort(); }
 
+/* Quero ir = só os marcados; o resto fica na Biblioteca */
+function naLista(r){ return r.quero!=null ? !!r.quero : !!(r.familia || r.source==='familia' || !r.duo); }
 function toolbar(showDuoToday){
   return `<div class="toolbar">
     <input id="fq" placeholder="🔎 Buscar" value="${esc(FILTER.q)}">
@@ -519,13 +521,34 @@ function chipsFor(r){
 }
 
 function renderQuero(){
-  let list = applyFilter(DB.restaurants.filter(r=>!visited(r)));
+  const bib = FILTER.bib;
+  const base = bib ? DB.restaurants.slice() : DB.restaurants.filter(r=>!visited(r) && naLista(r));
+  let list = applyFilter(base);
   if(FILTER.duoHoje) list = list.filter(duoToday);
-  list.sort((a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
-  const all = DB.restaurants.filter(r=>!visited(r)).length;
-  let h = toolbar(true);
-  if(!all) return h + `<div class="empty"><b>📝</b>Sua lista está vazia.<br>Toque no <b style="display:inline;font-size:inherit">+</b> para adicionar um restaurante do Duo Gourmet (ou qualquer outro) que vocês querem conhecer.</div>`;
+  list.sort(bib ? (a,b)=>(duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name)
+                : (a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
+  const nLista = DB.restaurants.filter(r=>!visited(r) && naLista(r)).length;
+  let h = `<div class="seg" id="bibSeg" style="margin-bottom:10px">
+    <label><input type="radio" name="bib" value="0" ${bib?'':'checked'}><span>🔖 Quero ir (${nLista})</span></label>
+    <label><input type="radio" name="bib" value="1" ${bib?'checked':''}><span>📚 Biblioteca (${DB.restaurants.length})</span></label></div>`;
+  h += toolbar(true);
+  if(bib) h += `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Todos os restaurantes (Duo Gourmet e os que vocês salvaram). Toque em <b>+ Quero ir</b> para levar para a sua lista.</div>`;
+  if(!base.length) return h + `<div class="empty"><b>🔖</b>Sua lista está vazia.<br>Abra a <b style="display:inline;font-size:inherit">Biblioteca</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
   if(!list.length) return h + semResultado();
+  if(bib){
+    const mostra = list.slice(0, FILTER.bibN);
+    return h + mostra.map(r=>{ const na = naLista(r), foi = visited(r); return `
+    <div class="card r-card" data-id="${r.id}">
+      <div class="row between">
+        <div style="min-width:0">
+          <div class="title">${esc(r.name)}</div>
+          <div class="muted">${esc(r.area||'')}${foi?` · <span style="color:var(--ok)">já fomos</span>`:''}</div>
+        </div>
+        ${foi ? '' : `<button class="btn sm ${na?'':'sec'}" data-quero="${r.id}">${na?'✓ Na lista':'+ Quero ir'}</button>`}
+      </div>
+      ${chipsFor(r)}
+    </div>`; }).join('') + (list.length>mostra.length ? `<button class="btn sec" id="bibMais" style="width:100%">Mostrar mais (${list.length-mostra.length})</button>` : '');
+  }
   return h + list.map(r=>`
     <div class="card r-card" data-id="${r.id}">
       <div class="row between">
@@ -533,7 +556,7 @@ function renderQuero(){
           <div class="title">${esc(r.name)}</div>
           <div class="muted">${esc(r.area||'')}${r.prio?` · ${'★'.repeat(r.prio)} vontade`:''}</div>
         </div>
-        <button class="btn sm" data-visit="${r.id}">Fomos!</button>
+        <div class="row" style="gap:6px;flex:none"><button class="btn sm sec" data-quero="${r.id}" title="Tirar da lista" aria-label="Tirar da lista">✕</button><button class="btn sm" data-visit="${r.id}">Fomos!</button></div>
       </div>
       ${chipsFor(r)}
       ${r.notes?`<div class="muted" style="margin-top:6px">${esc(r.notes)}</div>`:''}
@@ -638,6 +661,12 @@ function bindList(){
   const k = document.getElementById('frank'); if(k) k.onchange = e => { FILTER.rankBy = e.target.value; render(); };
   const s = document.getElementById('btnSorteio'); if(s) s.onclick = ondeComer;
   document.querySelectorAll('[data-visit]').forEach(b=>b.onclick = e => { e.stopPropagation(); openVisitForm(b.dataset.visit); });
+  document.querySelectorAll('[data-quero]').forEach(b=>b.onclick = e => {
+    e.stopPropagation(); const r = DB.restaurants.find(x=>x.id===b.dataset.quero); if(!r) return;
+    r.quero = !naLista(r); save(); render(); toast(r.quero ? `${r.name} entrou em Quero ir` : `${r.name} saiu da lista`);
+  });
+  document.querySelectorAll('[name=bib]').forEach(x=>x.onchange=()=>{ FILTER.bib = x.value==='1'; FILTER.bibN=60; render(); window.scrollTo(0,0); });
+  const bm = document.getElementById('bibMais'); if(bm) bm.onclick = () => { FILTER.bibN += 60; render(); };
   document.querySelectorAll('.r-card').forEach(c=>{ c.onclick = () => openDetail(c.dataset.id); segurar(c, () => editarNotaSegurando(c.dataset.id)); });
 }
 
@@ -668,7 +697,7 @@ function editarNotaSegurando(id){
 }
 
 function ondeComer(){
-  const cand = DB.restaurants.filter(r=>!visited(r));
+  const cand = DB.restaurants.filter(r=>!visited(r) && naLista(r));
   if(!cand.length) return toast('Adicione restaurantes em "Quero ir" primeiro');
   // cozinhas comidas nos últimos 30 dias
   const lim = new Date(); lim.setDate(lim.getDate()-30); const limS = lim.toISOString().slice(0,10);
@@ -693,7 +722,7 @@ function ondeComer(){
 }
 
 function sortear(){
-  let list = applyFilter(DB.restaurants.filter(r=>!visited(r)));
+  let list = applyFilter(DB.restaurants.filter(r=>!visited(r) && naLista(r)));
   if(FILTER.duoHoje) list = list.filter(duoToday);
   if(!list.length) return toast('Nenhum restaurante para sortear');
   // peso pela vontade (prioridade)
@@ -868,7 +897,7 @@ function carregarLeaflet(){
   });
 }
 const temCoord = r => typeof r.lat==='number' && typeof r.lng==='number';
-function noMapa(){ return DB.restaurants.filter(r => (visited(r) || MAPA.quero) && (!MAPA.cidade || r.city===MAPA.cidade)); }
+function noMapa(){ return DB.restaurants.filter(r => (visited(r) || (MAPA.quero && naLista(r))) && (!MAPA.cidade || r.city===MAPA.cidade)); }
 function renderMapa(){
   const cid = cities(), sem = noMapa().filter(r=>!temCoord(r));
   return `<div id="mapaWrap"><div id="mapa"></div>
@@ -1068,7 +1097,7 @@ function openRestForm(id, preset){
     };
     if(!data.name) return;
     if(id) Object.assign(r, data);
-    else DB.restaurants.push({id:uid(), created:today(), visits:[], ...(preset||{}), ...data});
+    else DB.restaurants.push({id:uid(), created:today(), visits:[], quero:true, ...(preset||{}), ...data});
     save(); closeSheet(); render(); toast(id?'Atualizado':'Adicionado à lista');
   };
   const del = document.getElementById('rDel');
