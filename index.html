@@ -223,6 +223,18 @@ html.android .fab{bottom:calc(env(safe-area-inset-bottom) + 110px)}
 html.android .toast{bottom:calc(env(safe-area-inset-bottom) + 175px)}
 html.android .sheet{padding-bottom:calc(env(safe-area-inset-bottom) + 44px)}
 html.android #mapaWrap{height:calc(100dvh - var(--hdr,96px) - env(safe-area-inset-bottom) - 90px)}
+
+/* Ícones finos dourados (no lugar dos emojis) */
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:var(--pri);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;margin-right:.3em}
+.btn:not(.sec):not(.acc) .ic{stroke:currentColor}
+.empty b .ic{width:44px;height:44px;margin:0;stroke-width:1.2;opacity:.8}
+.empty b{filter:none;opacity:1}
+header .gear .ic{width:22px;height:22px;margin:0}
+header .gear{filter:none}
+.medalha{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--pri);color:var(--pri);font:600 13px/1 "Cormorant Garamond",serif;font-variant-numeric:lining-nums;flex:none}
+.medalha.m0{background:var(--pri);color:#111}
+.medalha.m2{opacity:.75}
+.ic.grande{width:24px;height:24px;margin:0;opacity:.7}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
@@ -243,7 +255,7 @@ html.android #mapaWrap{height:calc(100dvh - var(--hdr,96px) - env(safe-area-inse
 </script>
 <header>
   <div class="ola" id="hdrOla"></div>
-  <h1>Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações">⚙️</button></h1>
+  <h1>Mesa pra Três <button class="gear" id="btnSettings" aria-label="Configurações"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></h1>
   <div class="sub" id="hdrSub"></div>
 </header>
 <nav id="tabs">
@@ -482,17 +494,20 @@ function irParaBusca(nome){
 }
 function cuisines(){ return [...new Set(DB.restaurants.map(r=>r.cuisine).filter(Boolean))].sort(); }
 
+const ICONES = {"gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><circle cx=\"12\" cy=\"12\" r=\"7\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1\"/>", "busca": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-5-5\"/>", "brilho": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z\"/><path d=\"M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z\"/>", "moto": "<circle cx=\"6\" cy=\"17\" r=\"2.5\"/><circle cx=\"18\" cy=\"17\" r=\"2.5\"/><path d=\"M8.5 17h7M13 6h3l2.5 8.6M15.5 17L13 9H9M3 13h7\"/>", "acesso": "<circle cx=\"12\" cy=\"4.5\" r=\"1.6\"/><path d=\"M6 8.5h12M12 8.5v5.5M12 14l-3.5 6.5M12 14l3.5 6.5\"/>", "marca": "<path d=\"M6 3h12v18l-6-4-6 4z\"/>", "livros": "<path d=\"M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.6-1 3.4 15.6-3.6 1z\"/>", "talher": "<path d=\"M7 3v8a3 3 0 0 0 3 3v7M10 3v6M4 3v6a3 3 0 0 0 3 3M17 21V3c-2 1-3 4-3 8h3\"/>", "trofeu": "<path d=\"M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4\"/>", "pino": "<path d=\"M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z\"/><circle cx=\"12\" cy=\"9\" r=\"2.5\"/>", "dado": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><circle cx=\"9\" cy=\"9\" r=\".9\"/><circle cx=\"15\" cy=\"15\" r=\".9\"/><circle cx=\"15\" cy=\"9\" r=\".9\"/><circle cx=\"9\" cy=\"15\" r=\".9\"/>", "girar": "<path d=\"M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5\"/>", "lapis": "<path d=\"M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3\"/>", "taca": "<path d=\"M7 3h10l-.8 6a4.2 4.2 0 0 1-8.4 0zM12 13.5V21M8 21h8\"/>", "sino": "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4\"/>", "mapa": "<path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15\"/>", "link": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "camera": "<path d=\"M4 8h4l2-3h4l2 3h4v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/>", "coracao": "<path d=\"M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z\"/>", "sorriso": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01\"/>", "joia": "<path d=\"M14 9V5a2 2 0 0 0-2-2l-3 7v10h8.2a2 2 0 0 0 2-1.7l1.2-7A2 2 0 0 0 18.4 9zM9 20H5V10h4\"/>", "naojoia": "<path d=\"M10 15v4a2 2 0 0 0 2 2l3-7V4H6.8a2 2 0 0 0-2 1.7l-1.2 7A2 2 0 0 0 5.6 15zM15 4h4v10h-4\"/>", "talvez": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12h8\"/>", "divide": "<path d=\"M12 21v-7M12 14L6 6M12 14l6-8M3.5 8.5L6 6l2.5 2.5M15.5 8.5L18 6l2.5 2.5\"/>"};
+const IC = (n, extra='') => `<svg class="ic ${extra}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]||''}</svg>`;
+const MEDALHA = k => `<span class="medalha m${k}">${k+1}</span>`;
 /* Quero ir = só os marcados; o resto fica na Biblioteca */
 function naLista(r){ return r.quero!=null ? !!r.quero : !!(r.familia || r.source==='familia' || !r.duo); }
 function toolbar(showDuoToday){
   return `<div class="toolbar">
-    <input id="fq" placeholder="🔎 Buscar" value="${esc(FILTER.q)}">
+    <input id="fq" placeholder="Buscar" value="${esc(FILTER.q)}">
     <select id="fc"><option value="">Toda culinária</option>${cuisines().map(c=>`<option ${c===FILTER.cozinha?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <select id="fn"><option value="0">${showDuoToday?'Qualquer nota Google':'Qualquer nota'}</option>${(showDuoToday?[4,4.3,4.5,4.7]:[6,7,8,9]).map(n=>`<option value="${n}" ${FILTER.minNota==n?'selected':''}>${showDuoToday?'Google ':'Nossa nota '}${String(n).replace('.',',')}+</option>`).join('')}</select>
   </div>
   ${showDuoToday?`<div class="row between" style="margin:-2px 2px 10px">
     <label class="toggle"><input type="checkbox" id="fduo" ${FILTER.duoHoje?'checked':''}> Só com Duo Gourmet válido hoje (${DAYS[new Date().getDay()]})</label>
-    <button class="btn sm acc" id="btnSorteio">✨ Onde comer hoje?</button>
+    <button class="btn sm acc" id="btnSorteio">${IC('brilho')}Onde comer hoje?</button>
   </div>`:''}`;
 }
 function applyFilter(list){
@@ -514,8 +529,8 @@ function chipsFor(r){
   if(r.cuisine) c.push(`<span class="chip">${esc(r.cuisine)}</span>`);
   if(r.price) c.push(`<span class="chip">${'$'.repeat(r.price)}</span>`);
   if(r.conforto!=null) c.push(`<span class="chip">Conforto ${fmtNota(r.conforto)}</span>`);
-  if(r.delivery) c.push(`<span class="chip">🛵 delivery</span>`);
-  if(r.acessivel) c.push(`<span class="chip">♿ ${r.acessivel==='sim'?'acessível':r.acessivel==='parcial'?'acessível em parte':'não acessível'}</span>`);
+  if(r.delivery) c.push(`<span class="chip">${IC('moto')}delivery</span>`);
+  if(r.acessivel) c.push(`<span class="chip">${IC('acesso')}${r.acessivel==='sim'?'acessível':r.acessivel==='parcial'?'acessível em parte':'não acessível'}</span>`);
   if(r.googleRating) c.push(`<span class="chip">Google ★ ${fmtScore(r.googleRating)}${r.googleCount?` (${r.googleCount})`:''}</span>`);
   return `<div class="chips">${c.join('')}</div>`;
 }
@@ -529,11 +544,11 @@ function renderQuero(){
                 : (a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
   const nLista = DB.restaurants.filter(r=>!visited(r) && naLista(r)).length;
   let h = `<div class="seg" id="bibSeg" style="margin-bottom:10px">
-    <label><input type="radio" name="bib" value="0" ${bib?'':'checked'}><span>🔖 Quero ir (${nLista})</span></label>
-    <label><input type="radio" name="bib" value="1" ${bib?'checked':''}><span>📚 Biblioteca (${DB.restaurants.length})</span></label></div>`;
+    <label><input type="radio" name="bib" value="0" ${bib?'':'checked'}><span>${IC('marca')}Quero ir (${nLista})</span></label>
+    <label><input type="radio" name="bib" value="1" ${bib?'checked':''}><span>${IC('livros')}Biblioteca (${DB.restaurants.length})</span></label></div>`;
   h += toolbar(true);
   if(bib) h += `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Todos os restaurantes (Duo Gourmet e os que vocês salvaram). Toque em <b>+ Quero ir</b> para levar para a sua lista.</div>`;
-  if(!base.length) return h + `<div class="empty"><b>🔖</b>Sua lista está vazia.<br>Abra a <b style="display:inline;font-size:inherit">Biblioteca</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
+  if(!base.length) return h + `<div class="empty"><b>${IC('marca')}</b>Sua lista está vazia.<br>Abra a <b style="display:inline;font-size:inherit">Biblioteca</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
   if(!list.length) return h + semResultado();
   if(bib){
     const mostra = list.slice(0, FILTER.bibN);
@@ -567,7 +582,7 @@ function renderFomos(){
   let list = applyFilter(DB.restaurants.filter(visited));
   list.sort((a,b)=>(lastVisit(b)||'').localeCompare(lastVisit(a)||''));
   let h = toolbar(false);
-  if(!DB.restaurants.some(visited)) return h + `<div class="empty"><b>🍷</b>Nenhuma visita ainda.<br>Na aba "Quero ir", toque em <b style="display:inline;font-size:inherit">Fomos!</b> depois de ir a um lugar para avaliar.</div>`;
+  if(!DB.restaurants.some(visited)) return h + `<div class="empty"><b>${IC('taca')}</b>Nenhuma visita ainda.<br>Na aba "Quero ir", toque em <b style="display:inline;font-size:inherit">Fomos!</b> depois de ir a um lugar para avaliar.</div>`;
   if(!list.length) return h + semResultado();
   if(!FILTER.q && !FILTER.cozinha && !FILTER.minNota){
     const ult = []; DB.restaurants.forEach(r=>(r.visits||[]).forEach(v=>ult.push({r,v})));
@@ -575,7 +590,7 @@ function renderFomos(){
     h += `<div class="sect" style="margin-top:4px">Últimas da família</div><div class="card" style="padding:6px 12px">${ult.slice(0,5).map(({r,v})=>{
       const s = visitScore(v);
       return `<div class="row r-card" data-id="${r.id}" style="padding:6px 0;border-bottom:1px solid var(--line)">
-        ${(v.photos||[]).length?fotoThumb(v.photos[0],42):'<span style="font-size:24px;width:42px;text-align:center">🍽️</span>'}
+        ${(v.photos||[]).length?fotoThumb(v.photos[0],42):`<span style="width:42px;text-align:center">${IC('talher','grande')}</span>`}
         <div style="flex:1;min-width:0;font-size:14px"><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${v.dataDesconhecida?'data não informada':quando(v.date)}${v.comment?` · “${esc(v.comment.slice(0,60))}${v.comment.length>60?'…':''}”`:''}</div></div>
         ${s!=null?`<span class="score" style="font-size:13px;min-width:36px;padding:3px">${fmtScore(s)}</span>`:''}
       </div>`;}).join('')}</div><div class="sect">Todos os lugares</div>`;
@@ -610,16 +625,16 @@ function renderRanking(){
   const ano = today().slice(0,4), {pts, det} = pontosDoPeriodo(ano);
   const ordem = IDX.slice().sort((a,b)=>pts[b]-pts[a]);
   const ant = String(+ano-1), pa = pontosDoPeriodo(ant).pts, venc = Math.max(...pa);
-  h += `<div class="card"><div class="row between"><b>🏆 Ranking de ${ano}</b><span class="muted" style="font-size:12px" id="regras">como pontua?</span></div>
-    ${ordem.map((i,k)=>`<div class="row" style="margin-top:8px"><span style="width:26px;font-size:18px">${pts[i]?['🥇','🥈','🥉'][k]:'·'}</span>
+  h += `<div class="card"><div class="row between"><b>${IC('trofeu')}Ranking de ${ano}</b><span class="muted" style="font-size:12px" id="regras">como pontua?</span></div>
+    ${ordem.map((i,k)=>`<div class="row" style="margin-top:8px"><span style="width:30px">${pts[i]?MEDALHA(k):'·'}</span>
       <b style="flex:1">${esc(DB.people[i])}</b><span class="muted" style="font-size:12px">${det[i].visitas} ${det[i].visitas===1?'avaliação':'avaliações'}${det[i].novos?` · ${det[i].novos} ${det[i].novos===1?'lugar novo':'lugares novos'}`:''}</span>
       <b style="width:54px;text-align:right;color:var(--pri)">${pts[i]} pts</b></div>`).join('')}
     ${venc?`<div class="muted" style="margin-top:8px;font-size:12px">Campeão de ${ant}: <b>${esc(nomes(IDX.filter(i=>pa[i]===venc)))}</b> (${venc} pts)</div>`:''}
     <div class="muted" id="regrasTxt" style="display:none;margin-top:8px;font-size:12px">+10 por avaliação · +10 se for a primeira vez da família no lugar · +5 por cozinha que a pessoa nunca tinha provado · +5 com foto ou comentário. A contagem zera no dia 1º de janeiro; visitas sem data não contam.</div>
   </div>`;
-  if(cid.length) h += `<div class="toolbar"><select id="fcity"><option value="">📍 Todas as cidades</option>${cid.map(c=>`<option ${c===FILTER.city?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
+  if(cid.length) h += `<div class="toolbar"><select id="fcity"><option value="">Todas as cidades</option>${cid.map(c=>`<option ${c===FILTER.city?'selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
   if(FILTER.city) h += `<div class="sect">Guia da família: ${esc(FILTER.city)}</div>`;
-  if(!list.length) return h + `<div class="empty"><b>🏆</b>${FILTER.city?'Nenhuma avaliação nessa cidade ainda.':'O ranking aparece depois da primeira avaliação.'}</div>`;
+  if(!list.length) return h + `<div class="empty"><b>${IC('trofeu')}</b>${FILTER.city?'Nenhuma avaliação nessa cidade ainda.':'O ranking aparece depois da primeira avaliação.'}</div>`;
   const opts = [['geral','Nota geral'],...CRIT.map(c=>[c.k,c.n]),...IDX.map(i=>['p'+i,DB.people[i]]),['economia','Economia']];
   h += `<div class="toolbar"><select id="frank">${opts.map(([k,n])=>`<option value="${k}" ${FILTER.rankBy===k?'selected':''}>Ordenar por: ${esc(n)}</option>`).join('')}</select></div>`;
   const val = r => {
@@ -632,7 +647,7 @@ function renderRanking(){
   const ranked = list.map(r=>({r,v:val(r)})).sort((a,b)=>(b.v??-1)-(a.v??-1));
   h += ranked.map((x,i)=>{
     const r=x.r, ps=IDX.map(i=>restPerson(r,i)), pv=ps.filter(x=>x!=null);
-    const medal = ['🥇','🥈','🥉'][i] || `${i+1}º`;
+    const medal = i<3 ? MEDALHA(i) : `${i+1}º`;
     const shown = FILTER.rankBy==='economia' ? money(x.v) : fmtScore(x.v);
     return `<div class="card r-card" data-id="${r.id}">
       <div class="row between">
@@ -642,7 +657,7 @@ function renderRanking(){
         <div class="score ${x.v==null?'none':''}" style="${FILTER.rankBy==='economia'?'font-size:13px;min-width:70px':''}">${shown}</div>
       </div>
       ${FILTER.rankBy!=='economia'?`<div style="margin-top:8px">${CRIT.map(c=>{const s=restCrit(r,c.k);return `<div class="row" style="margin:3px 0"><span class="muted" style="width:110px">${c.n}</span><div class="bar"><i style="width:${s!=null?s/10*100:0}%"></i></div><span style="width:28px;text-align:right;font-size:13px;font-weight:700">${fmtScore(s)}</span></div>`;}).join('')}
-      <div class="muted" style="margin-top:4px">${IDX.map(i=>`${esc(DB.people[i])}: <b>${fmtScore(ps[i])}</b>`).join(' · ')}${pv.length>1&&Math.max(...pv)-Math.min(...pv)>=2?' · 🤔 opiniões bem diferentes':''}</div></div>`:''}
+      <div class="muted" style="margin-top:4px">${IDX.map(i=>`${esc(DB.people[i])}: <b>${fmtScore(ps[i])}</b>`).join(' · ')}${pv.length>1&&Math.max(...pv)-Math.min(...pv)>=2?` · ${IC('divide')}opiniões bem diferentes`:''}</div></div>`:''}
     </div>`;}).join('');
   return h;
 }
@@ -711,12 +726,12 @@ function ondeComer(){
     if(r.cuisine && !recentes.has(norm(r.cuisine))){ pts += 2; why.push(`faz tempo que não comem ${r.cuisine.toLowerCase()}`); }
     return {r, pts: pts + Math.random(), why};
   }).sort((a,b)=>b.pts-a.pts).slice(0,3);
-  openSheet(`<button class="close">×</button><h2>✨ Onde comer hoje?</h2>
+  openSheet(`<button class="close">×</button><h2>${IC('brilho')}Onde comer hoje?</h2>
     <div class="muted" style="margin-bottom:8px">Sugestões pela vontade de vocês, pelo Duo de hoje, pela nota do Google e pelas cozinhas que andam faltando.</div>
-    ${sug.map(({r,why},k)=>`<div class="card r-card" data-sug="${r.id}"><div class="row between"><div class="title">${['🥇','🥈','🥉'][k]} ${esc(r.name)}</div></div>
+    ${sug.map(({r,why},k)=>`<div class="card r-card" data-sug="${r.id}"><div class="row between"><div class="title">${MEDALHA(k)} ${esc(r.name)}</div></div>
       ${chipsFor(r)}${why.length?`<div class="muted" style="margin-top:6px">${why.map(esc).join(' · ')}</div>`:''}</div>`).join('')}
-    <div class="row" style="margin-top:6px"><button class="btn sec" id="sugOutra">🔄 Outras</button><button class="btn sec" id="sugSortear">🎲 Sortear qualquer um</button></div>`);
-  document.querySelectorAll('[data-sug]').forEach(c=>c.onclick=()=>openDetail(c.dataset.sug,'✨ Sugestão de hoje'));
+    <div class="row" style="margin-top:6px"><button class="btn sec" id="sugOutra">${IC('girar')}Outras</button><button class="btn sec" id="sugSortear">${IC('dado')}Sortear qualquer um</button></div>`);
+  document.querySelectorAll('[data-sug]').forEach(c=>c.onclick=()=>openDetail(c.dataset.sug,IC('brilho')+'Sugestão de hoje'));
   document.getElementById('sugOutra').onclick = ondeComer;
   document.getElementById('sugSortear').onclick = sortear;
 }
@@ -728,7 +743,7 @@ function sortear(){
   // peso pela vontade (prioridade)
   const bag = []; list.forEach(r=>{ for(let i=0;i<(r.prio||1);i++) bag.push(r); });
   const r = bag[Math.floor(Math.random()*bag.length)];
-  openDetail(r.id, '🎲 Que tal hoje?');
+  openDetail(r.id, IC('dado')+'Que tal hoje?');
 }
 
 
@@ -761,7 +776,7 @@ function renderBuscar(){
       <label class="toggle"><input type="checkbox" name="aberto" ${b.aberto?'checked':''}> Aberto agora</label>
       <label class="toggle"><input type="checkbox" name="perto" ${b.perto?'checked':''}> Perto de mim</label>
     </div>`:''}
-    <button type="button" class="btn acc" id="bMaps" style="width:100%;margin-top:8px">🗺️ Ver no Google Maps (com notas)</button>
+    <button type="button" class="btn acc" id="bMaps" style="width:100%;margin-top:8px">${IC('mapa')}Ver no Google Maps (com notas)</button>
   </form>
   <form id="pf" class="card">
     <label class="f" style="margin-top:0">Achou no Google Maps? Cole o link ou o texto compartilhado</label>
@@ -769,12 +784,12 @@ function renderBuscar(){
     <div class="muted" style="font-size:12px;margin-top:4px">No celular com o app instalado, dá para tocar em Compartilhar no Google Maps e escolher Mesa pra Três.</div>
   </form>`;
   if(b.erro) h += `<div class="card" style="border-color:var(--bad)">${esc(b.erro)}</div>`;
-  if(b.res===null) return h + `<div class="empty"><b>🔎</b>Busque restaurantes por cidade e cozinha no ${fonte}.<br>Os lugares onde vocês já foram aparecem marcados com a nota de vocês.</div>`;
+  if(b.res===null) return h + `<div class="empty"><b>${IC('busca')}</b>Busque restaurantes por cidade e cozinha no ${fonte}.<br>Os lugares onde vocês já foram aparecem marcados com a nota de vocês.</div>`;
   let res = b.res.slice();
   if(b.minGoogle) res = res.filter(p => (p.rating||0) >= b.minGoogle);
   if(!res.length) return h + `<div class="empty">Nada encontrado.${b.aberto||b.preco||b.minGoogle||b.cozinha?'<br>Tente tirar algum filtro (aberto agora, preço, nota ou cozinha).':''}</div>`;
   const fomos = res.filter(p=>{const r=jaConhecemos(p); return r&&visited(r);}).length;
-  if(fomos) h += `<div class="card aviso">🔔 ${fomos>1?`Vocês já foram a ${fomos} destes lugares. Eles estão marcados`:'Vocês já foram a um destes lugares. Ele está marcado'} abaixo.</div>`;
+  if(fomos) h += `<div class="card aviso">${IC('sino')}${fomos>1?`Vocês já foram a ${fomos} destes lugares. Eles estão marcados`:'Vocês já foram a um destes lugares. Ele está marcado'} abaixo.</div>`;
   return h + res.map((p,i)=>{
     const r = jaConhecemos(p), s = r && visited(r) ? restScore(r) : null;
     const selo = r ? (visited(r)
@@ -788,7 +803,7 @@ function renderBuscar(){
       <div class="chips">${selo}${p.open===true?'<span class="chip today">Aberto agora</span>':p.open===false?'<span class="chip no">Fechado</span>':''}${p.dist!=null?`<span class="chip">${p.dist<1?Math.round(p.dist*1000)+' m':p.dist.toFixed(1).replace('.',',')+' km'}</span>`:''}${p.cuisine?`<span class="chip">${esc(p.cuisine)}</span>`:''}${p.price?`<span class="chip">${'$'.repeat(p.price)}</span>`:''}</div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
         ${r?`<button class="btn sm sec" data-ver="${r.id}">Abrir</button>`:`<button class="btn sm" data-add="${i}">+ Quero ir</button>`}
-        <a class="btn sm sec" target="_blank" rel="noopener" href="${esc(p.maps || 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+(p.address||b.cidade)))}">📍 Mapa</a>
+        <a class="btn sm sec" target="_blank" rel="noopener" href="${esc(p.maps || 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+(p.address||b.cidade)))}">${IC('pino')}Mapa</a>
       </div>
     </div>`;}).join('');
 }
@@ -840,7 +855,7 @@ function lerCompartilhado(txt){
 function adicionarCompartilhado(txt){
   const p = lerCompartilhado(txt); if(!p) return toast('Não reconheci o link');
   const ja = p.name && jaConhecemos(p);
-  if(ja){ toast(visited(ja)?'🔔 Vocês já foram aqui!':'Já está na lista'); return openDetail(ja.id, visited(ja)?'🔔 Vocês já foram aqui':'Já está na lista "Quero ir"'); }
+  if(ja){ toast(visited(ja)?'Vocês já foram aqui!':'Já está na lista'); return openDetail(ja.id, visited(ja)?IC('sino')+'Vocês já foram aqui':'Já está na lista "Quero ir"'); }
   openRestForm(null, {name:p.name, area:'', city:BUSCA.cidade||'', address:p.address||'', link:p.link, cuisine:BUSCA.cozinha||''});
 }
 let shareFeito = false;
@@ -902,7 +917,7 @@ function renderMapa(){
   const cid = cities(), sem = noMapa().filter(r=>!temCoord(r));
   return `<div id="mapaWrap"><div id="mapa"></div>
     <div class="mapa-ctl">
-      ${cid.length?`<select id="mCidade"><option value="">📍 Todas as cidades</option>${cid.map(c=>`<option ${c===MAPA.cidade?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}
+      ${cid.length?`<select id="mCidade"><option value="">Todas as cidades</option>${cid.map(c=>`<option ${c===MAPA.cidade?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}
       <button class="btn sm ${MAPA.quero?'':'sec'}" id="mQuero">${MAPA.quero?'✓ ':''}Quero ir</button>
       ${sem.length && GOOGLE_PLACES_KEY?`<button class="btn sm sec" id="mLocalizar">${MAPA.localizando?'Localizando…':`Localizar ${sem.length} sem endereço`}</button>`:''}
     </div>
@@ -1007,24 +1022,24 @@ function openDetail(id, banner){
     ${r.duo && r.duoRules?`<div class="card" style="margin-top:10px;border-color:var(--acc)"><b>Regras do Duo Gourmet</b><div class="muted">${esc(r.duoRules)}</div></div>`:''}
     ${r.notes?`<p class="muted">${esc(r.notes)}</p>`:''}
     <div class="row" style="flex-wrap:wrap;margin:8px 0">
-      ${r.link?`<a class="btn sm sec" href="${esc(r.link)}" target="_blank" rel="noopener">🔗 Link</a>`:''}
-      <a class="btn sm sec" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+' '+(r.area||''))}" target="_blank" rel="noopener">📍 Mapa</a>
-      <button class="btn sm sec" id="dEdit">✏️ Editar</button>
+      ${r.link?`<a class="btn sm sec" href="${esc(r.link)}" target="_blank" rel="noopener">${IC('link')}Link</a>`:''}
+      <a class="btn sm sec" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name+' '+(r.area||''))}" target="_blank" rel="noopener">${IC('pino')}Mapa</a>
+      <button class="btn sm sec" id="dEdit">${IC('lapis')}Editar</button>
       <button class="btn sm" id="dVisit">+ Registrar visita</button>
     </div>
     ${s!=null?`<div class="sect">Média ${fmtScore(s)} em ${visits.length} visita(s)</div>`:''}
     ${visits.map(v=>{
       const vs=visitScore(v);
       return `<div class="visit" data-segurar="${v.id}">
-        <div class="row between"><b>${v.modo==='delivery'?'🛵 ':''}${v.dataDesconhecida?'Data não informada':fmtDate(v.date)}${v.modo==='delivery'?' · delivery':''}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
+        <div class="row between"><b>${v.modo==='delivery'?IC('moto'):''}${v.dataDesconhecida?'Data não informada':fmtDate(v.date)}${v.modo==='delivery'?' · delivery':''}${v.occasion?` · ${esc(v.occasion)}`:''}</b>
           <div class="row"><span class="score ${vs==null?'none':''}" style="font-size:14px;min-width:38px;padding:3px">${fmtScore(vs)}</span>
-          <button class="btn sm sec" data-ev="${v.id}">✏️</button></div></div>
+          <button class="btn sm sec" data-ev="${v.id}" aria-label="Editar">${IC('lapis')}</button></div></div>
         <div class="muted" style="font-size:12px">${v.modo==='delivery'?'Comeram':'Foram'}: ${esc(nomes(whoOf(v)))}</div>
         ${(v.photos||[]).length?`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${v.photos.map(id=>fotoThumb(id,84)).join('')}</div>`:''}
         ${whoOf(v).some(i=>CRIT_TODOS.some(c=>nr(v,i,c.k)!=null)) ? `<table class="rate-tbl"><tr><th></th>${whoOf(v).map(i=>`<th style="text-align:center">${esc(DB.people[i])}</th>`).join('')}</tr>
           ${CRIT_TODOS.filter(c=>whoOf(v).some(i=>nr(v,i,c.k)!=null)).map(c=>`<tr><td>${c.n}</td>${whoOf(v).map(i=>{const n=nr(v,i,c.k);return `<td style="text-align:center;font-weight:700">${n!=null?fmtNota(n):'<span class="muted">–</span>'}</td>`;}).join('')}</tr>`).join('')}
         </table>` : `<div class="chips">${whoOf(v).map(i=>`<span class="chip">${esc(DB.people[i])}: ${fmtScore(personScore(v,i))}</span>`).join('')}</div>`}
-        ${(v.dishes||[]).length?`<div class="chips">${v.dishes.map(d=>`<span class="chip">${d.verdict==='top'?'😍':d.verdict==='ok'?'🙂':'👎'} ${esc(d.name)}</span>`).join('')}</div>`:''}
+        ${(v.dishes||[]).length?`<div class="chips">${v.dishes.map(d=>`<span class="chip">${IC(d.verdict==='top'?'coracao':d.verdict==='ok'?'sorriso':'naojoia')}${esc(d.name)}</span>`).join('')}</div>`:''}
         <div class="muted" style="margin-top:6px">
           ${v.paid?`Pagamos ${money(v.paid)}`:''}${v.saved?` · Economia ${money(v.saved)}`:''}${v.usedDuo?' · usamos o Duo':''}
           ${v.back?` · Voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}
@@ -1060,9 +1075,9 @@ function openRestForm(id, preset){
         <div><label class="f">Vontade de ir</label>${starsInput('prio', r.prio)}</div>
         <div><label class="f">Conforto (0 a 10)</label>${notaInput('conforto', r.conforto)}</div>
       </div>
-      <label class="f">♿ Acessibilidade</label>
+      <label class="f">${IC('acesso')}Acessibilidade</label>
       <div class="seg">${[['','Não sei'],['sim','Acessível'],['parcial','Em parte'],['nao','Não']].map(([k,n])=>`<label><input type="radio" name="acessivel" value="${k}" ${(r.acessivel||'')===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
-      <label class="toggle" style="margin-top:10px"><input type="checkbox" name="delivery" ${r.delivery?'checked':''}> 🛵 Faz delivery</label>
+      <label class="toggle" style="margin-top:10px"><input type="checkbox" name="delivery" ${r.delivery?'checked':''}> ${IC('moto')}Faz delivery</label>
       <label class="f">Link (Instagram, site, Maps)</label><input class="in" name="link" type="url" value="${esc(r.link)}" placeholder="https://">
 
       <div class="sect">Duo Gourmet</div>
@@ -1114,7 +1129,7 @@ function openVisitForm(rid, vid){
   const who0 = whoOf(v), fotos = (v.photos||[]).slice();
   const temDetalhe = !!(vid && ((v.dishes||[]).length || v.paid || v.saved || v.back));
   const dishRow = (d={}) => `<div class="dish"><input type="text" class="in" placeholder="Prato" value="${esc(d.name)}">
-    <select class="in"><option value="top" ${d.verdict==='top'?'selected':''}>😍 Amamos</option><option value="ok" ${d.verdict==='ok'||!d.verdict?'selected':''}>🙂 Ok</option><option value="ruim" ${d.verdict==='ruim'?'selected':''}>👎 Não</option></select>
+    <select class="in"><option value="top" ${d.verdict==='top'?'selected':''}>Amamos</option><option value="ok" ${d.verdict==='ok'||!d.verdict?'selected':''}>Ok</option><option value="ruim" ${d.verdict==='ruim'?'selected':''}>Não</option></select>
     <button type="button" class="btn sm sec" data-rm>✕</button></div>`;
   openSheet(`
     <button class="close">×</button>
@@ -1127,7 +1142,7 @@ function openVisitForm(rid, vid){
       </div>
 
       ${r.delivery || v.modo==='delivery' ? `<label class="f">Como foi</label>
-      <div class="seg" id="modoSeg">${[['local','🍽️ Fomos ao lugar'],['delivery','🛵 Pedimos delivery']].map(([k,n])=>`<label><input type="radio" name="modo" value="${k}" ${(v.modo||'local')===k?'checked':''}><span>${n}</span></label>`).join('')}</div>` : ''}
+      <div class="seg" id="modoSeg">${[['local',IC('talher')+'Fomos ao lugar'],['delivery',IC('moto')+'Pedimos delivery']].map(([k,n])=>`<label><input type="radio" name="modo" value="${k}" ${(v.modo||'local')===k?'checked':''}><span>${n}</span></label>`).join('')}</div>` : ''}
 
       <label class="f" id="quemLbl">${v.modo==='delivery'?'Quem comeu':'Quem foi'}</label>
       <div class="days">${IDX.map(i=>`<label style="flex:none"><input type="checkbox" name="who" value="${i}" ${who0.includes(i)?'checked':''}><span style="padding:7px 12px">${esc(DB.people[i])}</span></label>`).join('')}</div>
@@ -1142,7 +1157,7 @@ function openVisitForm(rid, vid){
 
       <label class="f">Fotos</label>
       <div class="row" id="fotos" style="gap:6px;flex-wrap:wrap"></div>
-      <label class="btn sm sec" style="display:inline-block;margin-top:6px">📷 Adicionar foto<input type="file" accept="image/*" capture="environment" id="fotoIn" hidden></label>
+      <label class="btn sm sec" style="display:inline-block;margin-top:6px">${IC('camera')}Adicionar foto<input type="file" accept="image/*" capture="environment" id="fotoIn" hidden></label>
 
       <details id="mais" ${temDetalhe?'open':''} style="margin-top:14px"><summary class="sect" style="cursor:pointer">Mais detalhes (pratos, conta)</summary>
 
@@ -1158,7 +1173,7 @@ function openVisitForm(rid, vid){
       </div>
 
       <label class="f">Voltaria?</label>
-      <div class="seg">${[['sim','👍 Sim'],['talvez','🤷 Talvez'],['nao','👎 Não']].map(([k,n])=>`<label><input type="radio" name="back" value="${k}" ${v.back===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
+      <div class="seg">${[['sim',IC('joia')+'Sim'],['talvez',IC('talvez')+'Talvez'],['nao',IC('naojoia')+'Não']].map(([k,n])=>`<label><input type="radio" name="back" value="${k}" ${v.back===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
 
       </details>
 
