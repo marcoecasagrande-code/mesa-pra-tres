@@ -235,6 +235,7 @@ header .gear{filter:none}
 .medalha.m0{background:var(--pri);color:#111}
 .medalha.m2{opacity:.75}
 .ic.grande{width:24px;height:24px;margin:0;opacity:.7}
+.descr{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:17px;line-height:1.35;color:var(--ink);opacity:.85;margin:10px 0 4px}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
@@ -1020,6 +1021,7 @@ function openDetail(id, banner){
     <div class="muted">${[r.area, r.cuisine, r.price?'$'.repeat(r.price):''].filter(Boolean).map(esc).join(' · ')}</div>
     ${chipsFor(r)}
     ${r.duo && r.duoRules?`<div class="card" style="margin-top:10px;border-color:var(--acc)"><b>Regras do Duo Gourmet</b><div class="muted">${esc(r.duoRules)}</div></div>`:''}
+    ${r.descricao?`<p class="descr">${esc(r.descricao)}</p>`:''}
     ${r.notes?`<p class="muted">${esc(r.notes)}</p>`:''}
     <div class="row" style="flex-wrap:wrap;margin:8px 0">
       ${r.link?`<a class="btn sm sec" href="${esc(r.link)}" target="_blank" rel="noopener">${IC('link')}Link</a>`:''}
@@ -1091,6 +1093,7 @@ function openRestForm(id, preset){
         <textarea class="in" name="duoRules" placeholder="Ex.: 2º prato principal grátis, só no salão, reservar antes">${esc(r.duoRules)}</textarea>
       </div>
 
+      <label class="f">Descrição</label><textarea class="in" name="descricao" placeholder="Como é o lugar, o estilo da cozinha…" style="min-height:54px">${esc(r.descricao)}</textarea>
       <label class="f">Anotações</label><textarea class="in" name="notes" placeholder="Por que queremos ir, quem indicou, o que pedir…">${esc(r.notes)}</textarea>
       <div class="row between" style="margin-top:16px">
         ${id?`<button type="button" class="btn warn" id="rDel">Excluir</button>`:'<span></span>'}
@@ -1108,7 +1111,7 @@ function openRestForm(id, preset){
       link: f.link.value.trim(), duo: f.duo.checked, conforto: notaVal(f,'conforto'), acessivel: f.querySelector('[name=acessivel]:checked')?.value||'', delivery: f.delivery.checked,
       duoDays: [...f.querySelectorAll('[name=dd]:checked')].map(x=>+x.value),
       duoPeriod: f.querySelector('[name=duoPeriod]:checked')?.value||'',
-      duoRules: f.duoRules.value.trim(), notes: f.notes.value.trim()
+      duoRules: f.duoRules.value.trim(), notes: f.notes.value.trim(), descricao: f.descricao.value.trim()
     };
     if(!data.name) return;
     if(id) Object.assign(r, data);
