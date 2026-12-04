@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* Android: sem edge-to-edge, para a barra de abas não ficar atrás dos botões do sistema */
-if(/Android/i.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width, initial-scale=1');</script>
+if(/Android/i.test(navigator.userAgent)){ document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width, initial-scale=1'); document.documentElement.classList.add('android'); }</script>
 <meta name="theme-color" content="#111110"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mesa pra Três">
@@ -216,6 +216,13 @@ body.no-mapa .fab{display:none}
 @keyframes spShine{to{left:120%}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 
+/* Android: folga fixa embaixo, porque lá o safe-area costuma vir 0 mesmo com a barra do sistema por cima */
+html.android nav#tabs{padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+html.android main{padding-bottom:calc(env(safe-area-inset-bottom) + 180px)}
+html.android .fab{bottom:calc(env(safe-area-inset-bottom) + 110px)}
+html.android .toast{bottom:calc(env(safe-area-inset-bottom) + 175px)}
+html.android .sheet{padding-bottom:calc(env(safe-area-inset-bottom) + 44px)}
+html.android #mapaWrap{height:calc(100dvh - var(--hdr,96px) - env(safe-area-inset-bottom) - 90px)}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
