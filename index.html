@@ -238,6 +238,12 @@ header .gear{filter:none}
 .descr{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:17px;line-height:1.35;color:var(--ink);opacity:.85;margin:10px 0 4px}
 .xmini{background:none;border:0;color:var(--muted);font-size:12px;line-height:1;padding:4px 6px;cursor:pointer;opacity:.7}
 .xmini:hover{opacity:1;color:var(--pri)}
+.nota3 th{text-align:center;color:var(--pri);font-size:12px;padding-bottom:4px}
+.nota3 td.pcol{text-align:center;padding-left:4px}
+.nota3 select.nota{width:100%;min-width:0;padding:6px 2px;font-size:14px}
+.nota3 td:first-child{width:auto;font-size:12px;line-height:1.2}
+.nota3 tr.medias td{border-top:1px solid var(--line);padding-top:8px;font-weight:700;color:var(--pri)}
+.nota3 tr.medias td:first-child{color:var(--muted)}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
@@ -1175,9 +1181,13 @@ function openVisitForm(rid, vid){
       <div class="days">${IDX.map(i=>`<label style="flex:none"><input type="checkbox" name="who" value="${i}" ${who0.includes(i)?'checked':''}><span style="padding:7px 12px">${esc(DB.people[i])}</span></label>`).join('')}</div>
 
       <div class="sect">Nota</div>
-      ${IDX.map(i=>`<div class="card pcard" data-p="${i}" style="margin:8px 0 0;padding:8px 12px;${who0.includes(i)?'':'display:none'}">
-        <div class="row between"><b>${esc(DB.people[i])}</b><span class="muted media" data-p="${i}"></span></div>
-        <table class="rate-tbl">${CRIT.map(c=>`<tr data-crit="${c.k}" style="${v.modo==='delivery'&&SO_LOCAL.includes(c.k)?'display:none':''}"><td>${c.n}</td><td>${notaInput(`p${i}_`+c.k, nr(v,i,c.k))}</td></tr>`).join('')}</table></div>`).join('')}
+      <div class="card" style="margin:8px 0 0;padding:8px 10px">
+        <table class="rate-tbl nota3">
+          <tr><th></th>${IDX.map(i=>`<th class="pcol" data-p="${i}" style="${who0.includes(i)?'':'display:none'}">${esc(DB.people[i])}</th>`).join('')}</tr>
+          ${CRIT.map(c=>`<tr data-crit="${c.k}" style="${v.modo==='delivery'&&SO_LOCAL.includes(c.k)?'display:none':''}"><td>${c.n}</td>${IDX.map(i=>`<td class="pcol" data-p="${i}" style="${who0.includes(i)?'':'display:none'}">${notaInput(`p${i}_`+c.k, nr(v,i,c.k))}</td>`).join('')}</tr>`).join('')}
+          <tr class="medias"><td>Média</td>${IDX.map(i=>`<td class="pcol media" data-p="${i}" style="${who0.includes(i)?'':'display:none'}"></td>`).join('')}</tr>
+        </table>
+      </div>
       <div class="muted" style="font-size:12px;margin-top:4px">Notas de 0 a 10. Deixe "–" no que não pediram (por exemplo, sobremesa).</div>
 
       <label class="f">Comentário</label><textarea class="in" name="comment" placeholder="Uma frase sobre a experiência…" style="min-height:54px">${esc(v.comment)}</textarea>
@@ -1211,7 +1221,7 @@ function openVisitForm(rid, vid){
     </form>`);
   const f = document.getElementById('vf');
   bindStars(f);
-  f.querySelectorAll('[name=who]').forEach(c=>c.onchange=()=>{ f.querySelector(`.pcard[data-p="${c.value}"]`).style.display = c.checked?'':'none'; });
+  f.querySelectorAll('[name=who]').forEach(c=>c.onchange=()=>{ f.querySelectorAll(`.pcol[data-p="${c.value}"]`).forEach(el=>el.style.display = c.checked?'':'none'); });
   const mais = document.getElementById('mais');
   const modo = () => f.querySelector('[name=modo]:checked')?.value || 'local';
   const critAtivo = k => !(modo()==='delivery' && SO_LOCAL.includes(k));
@@ -1219,7 +1229,7 @@ function openVisitForm(rid, vid){
     f.querySelectorAll('tr[data-crit]').forEach(tr=>tr.style.display = critAtivo(tr.dataset.crit)?'':'none');
     document.getElementById('quemLbl').textContent = modo()==='delivery'?'Quem comeu':'Quem foi'; medias();
   });
-  const medias = () => f.querySelectorAll('.media').forEach(m=>{ const i=m.dataset.p, vals=CRIT.filter(c=>critAtivo(c.k)).map(c=>notaVal(f,`p${i}_${c.k}`)).filter(x=>x!=null); m.textContent = vals.length?`média ${fmtScore(avg(vals))}`:''; });
+  const medias = () => f.querySelectorAll('.media').forEach(m=>{ const i=m.dataset.p, vals=CRIT.filter(c=>critAtivo(c.k)).map(c=>notaVal(f,`p${i}_${c.k}`)).filter(x=>x!=null); m.textContent = vals.length?fmtScore(avg(vals)):'–'; });
   f.addEventListener('change', e => { if(e.target.matches('select.nota')) medias(); }); medias();
   const fotosEl = document.getElementById('fotos');
   const drawFotos = () => { fotosEl.innerHTML = fotos.map((id,k)=>`<div style="position:relative">${fotoThumb(id,72)}<button type="button" data-rf="${k}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:var(--bad);color:#fff;cursor:pointer">×</button></div>`).join('');
