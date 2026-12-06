@@ -236,6 +236,8 @@ header .gear{filter:none}
 .medalha.m2{opacity:.75}
 .ic.grande{width:24px;height:24px;margin:0;opacity:.7}
 .descr{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:17px;line-height:1.35;color:var(--ink);opacity:.85;margin:10px 0 4px}
+.xmini{background:none;border:0;color:var(--muted);font-size:12px;line-height:1;padding:4px 6px;cursor:pointer;opacity:.7}
+.xmini:hover{opacity:1;color:var(--pri)}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
@@ -589,7 +591,7 @@ function renderQuero(){
           <div class="title">${esc(r.name)}</div>
           <div class="muted">${esc(r.area||'')}${r.prio?` · ${'★'.repeat(r.prio)} vontade`:''}</div>
         </div>
-        <div class="row" style="gap:6px;flex:none"><button class="btn sm sec" data-quero="${r.id}" title="Tirar da lista" aria-label="Tirar da lista">✕</button><button class="btn sm acc" data-visit="${r.id}">Avaliar</button></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;margin-top:-6px;margin-right:-6px"><button class="xmini" data-quero="${r.id}" title="Tirar da lista" aria-label="Tirar da lista">✕</button><button class="btn sm acc" data-visit="${r.id}">Avaliar</button></div>
       </div>
       ${chipsFor(r)}
       ${r.notes?`<div class="muted" style="margin-top:6px">${esc(r.notes)}</div>`:''}
