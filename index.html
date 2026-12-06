@@ -318,9 +318,26 @@ if(SYNC){
     SYNCED = Object.fromEntries(DB.restaurants.map(r=>[r.id, JSON.stringify(r)]));
     if(st.people) PEOPLE_SYNCED = JSON.stringify(DB.people);
     const a=document.activeElement, isQ=a&&a.id==='fq', pos=isQ?a.selectionStart:0;
-    render(); verCompartilhamento();
+    render(); verCompartilhamento(); completarBiblioteca();
     if(isQ){ const n=document.getElementById('fq'); n.focus(); n.setSelectionRange(pos,pos); }
   });
+}
+/* Completa a Biblioteca com dados do Google buscados aos poucos (endereço, nota, mapa, descrição). Não muda nomes. */
+let BIB_GOOGLE_OK = false;
+async function completarBiblioteca(){
+  if(BIB_GOOGLE_OK || !DB.restaurants.length) return; BIB_GOOGLE_OK = true;
+  try{
+    const g = await fetch('biblioteca-google.json', {cache:'no-store'}).then(r=>r.ok?r.json():{});
+    let n = 0;
+    DB.restaurants.forEach(r=>{ const o = g[r.id]; if(!o || r.placeId) return;
+      r.placeId=o.placeId; if(o.lat!=null){ r.lat=o.lat; r.lng=o.lng; }
+      if(o.googleRating){ r.googleRating=o.googleRating; r.googleCount=o.googleCount; }
+      if(!r.address && o.address) r.address=o.address;
+      if(!r.link && o.link) r.link=o.link;
+      if(!r.descricao && o.descricao) r.descricao=o.descricao;
+      n++; });
+    if(n){ save(); render(); }
+  }catch(e){}
 }
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
