@@ -1207,7 +1207,11 @@ function openVisitForm(rid, vid){
 
       <label class="f">Fotos</label>
       <div class="row" id="fotos" style="gap:6px;flex-wrap:wrap"></div>
-      <label class="btn sm sec" style="display:inline-block;margin-top:6px">${IC('camera')}Adicionar foto<input type="file" accept="image/*" capture="environment" id="fotoIn" hidden></label>
+      <button type="button" class="btn sm sec" id="fotoAdd" style="margin-top:6px">${IC('camera')}Adicionar foto</button>
+      <div class="row" id="fotoOpcoes" style="display:none;gap:6px;margin-top:6px">
+        <label class="btn sm acc" style="flex:1;text-align:center">${IC('camera')}Tirar foto<input type="file" accept="image/*" capture="environment" class="fotoIn" hidden></label>
+        <label class="btn sm acc" style="flex:1;text-align:center">${IC('livros')}Da galeria<input type="file" accept="image/*" multiple class="fotoIn" hidden></label>
+      </div>
 
       <details id="mais" ${temDetalhe?'open':''} style="margin-top:14px"><summary class="sect" style="cursor:pointer">Mais detalhes (pratos, conta)</summary>
 
@@ -1249,13 +1253,15 @@ function openVisitForm(rid, vid){
   const drawFotos = () => { fotosEl.innerHTML = fotos.map((id,k)=>`<div style="position:relative">${fotoThumb(id,72)}<button type="button" data-rf="${k}" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:var(--bad);color:#fff;cursor:pointer">×</button></div>`).join('');
     fotosEl.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{ fotos.splice(+b.dataset.rf,1); drawFotos(); }); carregarFotos(fotosEl); };
   drawFotos();
-  document.getElementById('fotoIn').onchange = async e => {
-    const file = e.target.files[0]; if(!file) return;
-    if(fotos.length>=4) return toast('Máximo de 4 fotos');
-    try{ toast('Enviando foto…'); fotos.push(await fotoSalvar(await reduzirFoto(file))); drawFotos(); }
-    catch(err){ toast('Não consegui salvar a foto'); }
-    e.target.value = '';
-  };
+  document.getElementById('fotoAdd').onclick = () => { const o=document.getElementById('fotoOpcoes'); o.style.display = o.style.display==='none'?'flex':'none'; };
+  f.querySelectorAll('.fotoIn').forEach(inp => inp.onchange = async e => {
+    for(const file of [...e.target.files]){
+      if(fotos.length>=4){ toast('Máximo de 4 fotos'); break; }
+      try{ toast('Enviando foto…'); fotos.push(await fotoSalvar(await reduzirFoto(file))); drawFotos(); }
+      catch(err){ toast('Não consegui salvar a foto'); }
+    }
+    e.target.value = ''; document.getElementById('fotoOpcoes').style.display='none';
+  });
   const dishes = document.getElementById('dishes');
   const bindRm = () => dishes.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>b.parentElement.remove());
   bindRm();
