@@ -285,7 +285,8 @@ const CRIT = [
   {k:'ambiente', n:'Ambiente'},
   {k:'atendimento', n:'Atendimento'},
   {k:'som', n:'Som'},
-  {k:'entradas', n:'Entradas'},
+  {k:'acessibilidade', n:'Acessibilidade'},
+  {k:'entradas', n:'Petiscos e entradas'},
   {k:'principal', n:'Prato principal'},
   {k:'sobremesa', n:'Sobremesa'},
   {k:'drinks', n:'Drinks e bebidas'}
@@ -416,7 +417,7 @@ function pontosDoPeriodo(per){   // per = 'AAAA' (ano) ou 'AAAA-MM'
   });
   return {pts, det};
 }
-const SO_LOCAL = ['ambiente','som'];   // critérios que não valem para delivery
+const SO_LOCAL = ['ambiente','som','acessibilidade'];   // critérios que não valem para delivery
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const nomeMes = m => MESES[+m.slice(5,7)-1];
 function restScore(r){
