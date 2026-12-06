@@ -1213,10 +1213,6 @@ function openVisitForm(rid, vid){
 
       <div class="sect">Conta</div>
       <label class="toggle"><input type="checkbox" name="usedDuo" ${v.usedDuo?'checked':''}> Usamos o Duo Gourmet</label>
-      <div class="grid2">
-        <div><label class="f">Quanto pagamos (R$)</label><input class="in" type="number" step="0.01" min="0" inputmode="decimal" name="paid" value="${v.paid??''}"></div>
-        <div><label class="f">Quanto economizamos (R$)</label><input class="in" type="number" step="0.01" min="0" inputmode="decimal" name="saved" value="${v.saved??''}"></div>
-      </div>
 
       <label class="f">Voltaria?</label>
       <div class="seg">${[['sim',IC('joia')+'Sim'],['talvez',IC('talvez')+'Talvez'],['nao',IC('naojoia')+'Não']].map(([k,n])=>`<label><input type="radio" name="back" value="${k}" ${v.back===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
@@ -1269,7 +1265,7 @@ function openVisitForm(rid, vid){
       modo: modo(), preco: preco || null,
       date: f.date.value, occasion: f.occasion.value.trim(), ratings, escala: 10, who, photos: fotos,
       dishes: [...dishes.querySelectorAll('.dish')].map(d=>({name:d.querySelector('input').value.trim(), verdict:d.querySelector('select').value})).filter(d=>d.name),
-      usedDuo: f.usedDuo.checked, paid: f.paid.value?+f.paid.value:null, saved: f.saved.value?+f.saved.value:null,
+      usedDuo: f.usedDuo.checked, paid: v.paid??null, saved: v.saved??null,
       back: f.querySelector('[name=back]:checked')?.value||'', comment: f.comment.value.trim()
     };
     if(vid) Object.assign(v, data); else r.visits.push({id:uid(), ...data});
