@@ -244,6 +244,12 @@ header .gear{filter:none}
 .nota3 td:first-child{width:auto;font-size:12px;line-height:1.2}
 .nota3 tr.medias td{border-top:1px solid var(--line);padding-top:8px;font-weight:700;color:var(--pri)}
 .nota3 tr.medias td:first-child{color:var(--muted)}
+.preco-row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.preco-lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.cifroes{display:flex;gap:2px}
+.cifroes button{background:none;border:0;cursor:pointer;font:600 22px/1 "Cormorant Garamond",serif;color:var(--line);padding:2px 4px;transition:color .15s}
+.cifroes button.on{color:var(--pri)}
+.preco-leg{font-size:11px;line-height:1.3;color:var(--muted);margin-left:auto;text-align:right;max-width:46%}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
@@ -1102,7 +1108,7 @@ function openRestForm(id, preset){
       <label class="f">Cidade</label><input class="in" name="city" list="cityList" value="${esc(r.city||'')}" placeholder="Ex.: Curitiba"><datalist id="cityList">${cities().map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>
       <label class="f">Faixa de preço (por pessoa, sem drinks e sobremesa)</label>
       <div class="seg">${[1,2,3,4,5].map(p=>`<label><input type="radio" name="price" value="${p}" ${r.price==p?'checked':''}><span>${'$'.repeat(p)}</span></label>`).join('')}</div>
-      <div class="muted" style="font-size:11px;margin-top:4px">$ até R$ 75 · $$ até 120 · $$$ até 150 · $$$$ até 200 · $$$$$ até 250</div>
+      <div class="muted" style="font-size:11px;margin-top:4px">Por pessoa: $ até R$ 75 · $$ até 120 · $$$ até 150 · $$$$ até 200 · $$$$$ até 250</div>
       <div class="grid2">
         <div><label class="f">Vontade de ir</label>${starsInput('prio', r.prio)}</div>
         <div><label class="f">Conforto (0 a 10)</label>${notaInput('conforto', r.conforto)}</div>
@@ -1187,6 +1193,9 @@ function openVisitForm(rid, vid){
           ${CRIT.map(c=>`<tr data-crit="${c.k}" style="${v.modo==='delivery'&&SO_LOCAL.includes(c.k)?'display:none':''}"><td>${c.n}</td>${IDX.map(i=>`<td class="pcol" data-p="${i}" style="${who0.includes(i)?'':'display:none'}">${notaInput(`p${i}_`+c.k, nr(v,i,c.k))}</td>`).join('')}</tr>`).join('')}
           <tr class="medias"><td>Média</td>${IDX.map(i=>`<td class="pcol media" data-p="${i}" style="${who0.includes(i)?'':'display:none'}"></td>`).join('')}</tr>
         </table>
+        <div class="preco-row"><span class="preco-lbl">Preço</span>
+          <span class="cifroes" id="cifroes">${[1,2,3,4,5].map(n=>`<button type="button" data-cif="${n}" class="${(v.preco||0)>=n?'on':''}" aria-label="Preço ${n} de 5">$</button>`).join('')}</span>
+          <span class="preco-leg" id="precoLeg"></span></div>
       </div>
       <div class="muted" style="font-size:12px;margin-top:4px">Notas de 0 a 10. Deixe "–" no que não pediram (por exemplo, sobremesa).</div>
 
@@ -1222,6 +1231,11 @@ function openVisitForm(rid, vid){
   const f = document.getElementById('vf');
   bindStars(f);
   f.querySelectorAll('[name=who]').forEach(c=>c.onchange=()=>{ f.querySelectorAll(`.pcol[data-p="${c.value}"]`).forEach(el=>el.style.display = c.checked?'':'none'); });
+  let preco = v.preco || 0;
+  const LEG_PRECO = ['', 'até R$ 75/pessoa (R$ 225 para 3)', 'até R$ 120/pessoa (R$ 360 para 3)', 'até R$ 150/pessoa (R$ 450 para 3)', 'até R$ 200/pessoa (R$ 600 para 3)', 'até R$ 250/pessoa (R$ 750 para 3)'];
+  const desenhaPreco = () => { f.querySelectorAll('[data-cif]').forEach(b=>b.classList.toggle('on', +b.dataset.cif<=preco)); document.getElementById('precoLeg').textContent = LEG_PRECO[preco]||''; };
+  f.querySelectorAll('[data-cif]').forEach(b=>b.onclick=()=>{ const n=+b.dataset.cif; preco = preco===n ? 0 : n; desenhaPreco(); });
+  desenhaPreco();
   const mais = document.getElementById('mais');
   const modo = () => f.querySelector('[name=modo]:checked')?.value || 'local';
   const critAtivo = k => !(modo()==='delivery' && SO_LOCAL.includes(k));
@@ -1252,7 +1266,7 @@ function openVisitForm(rid, vid){
     if(!who.length) return toast('Marque quem foi');
     const ratings = IDX.map(i=>who.includes(i) ? {...Object.fromEntries(CRIT.map(c=>[c.k, critAtivo(c.k) ? notaVal(f,`p${i}_${c.k}`) : null])), ...Object.fromEntries(CRIT_ANTIGOS.map(c=>[c.k, nr(v,i,c.k)])), geral: CRIT.some(c=>notaVal(f,`p${i}_${c.k}`)!=null) ? null : nr(v,i,'geral')} : {});
     const data = {
-      modo: modo(),
+      modo: modo(), preco: preco || null,
       date: f.date.value, occasion: f.occasion.value.trim(), ratings, escala: 10, who, photos: fotos,
       dishes: [...dishes.querySelectorAll('.dish')].map(d=>({name:d.querySelector('input').value.trim(), verdict:d.querySelector('select').value})).filter(d=>d.name),
       usedDuo: f.usedDuo.checked, paid: f.paid.value?+f.paid.value:null, saved: f.saved.value?+f.saved.value:null,
@@ -1260,6 +1274,7 @@ function openVisitForm(rid, vid){
     };
     if(vid) Object.assign(v, data); else r.visits.push({id:uid(), ...data});
     if(data.modo==='delivery') r.delivery = true;
+    if(data.preco) r.price = data.preco;
     save(); closeSheet();
     if(!vid && TAB==='quero'){ TAB='fomos'; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='fomos')); }
     render(); toast('Avaliação salva');
