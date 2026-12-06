@@ -278,11 +278,11 @@ header .gear{filter:none}
   <div class="sub" id="hdrSub"></div>
 </header>
 <nav id="tabs">
+  <button data-tab="catalogo"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.6-1 3.4 15.6-3.6 1z"/></svg><span>Catálogo</span></button>
   <button data-tab="quero" class="on"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Quero ir</span></button>
   <button data-tab="fomos"><svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 0 0 3 3v7M10 3v6M4 3v6a3 3 0 0 0 3 3M17 21V3c-2 1-3 4-3 8h3"/></svg><span>Já fomos</span></button>
   <button data-tab="ranking"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Ranking</span></button>
   <button data-tab="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span>Mapa</span></button>
-  <button data-tab="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><span>Buscar</span></button>
 </nav>
 <main id="main"></main>
 <button class="fab" id="fab" aria-label="Adicionar restaurante">+</button>
@@ -505,7 +505,7 @@ function render(){
   if(TAB==='quero') m.innerHTML = renderQuero();
   if(TAB==='fomos') m.innerHTML = renderFomos();
   if(TAB==='ranking') m.innerHTML = renderRanking();
-  if(TAB==='buscar') m.innerHTML = renderBuscar();
+  if(TAB==='catalogo') m.innerHTML = renderCatalogo();
   bindList();
   quebrarSelects(m);
 }
@@ -525,8 +525,8 @@ function semResultado(){
     ${q?`<div style="margin-top:14px"><button class="btn" id="irGoogle">Procurar "${esc(q)}" no Google</button></div>`:''}</div>`;
 }
 function irParaBusca(nome){
-  BUSCA.nome = nome; FILTER.q = ''; TAB = 'buscar';
-  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='buscar'));
+  BUSCA.nome = nome; FILTER.q = ''; TAB = 'catalogo'; CAT = 'google';
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='catalogo'));
   render(); document.getElementById('bf')?.requestSubmit();
 }
 function cuisines(){ return [...new Set(DB.restaurants.map(r=>r.cuisine).filter(Boolean))].sort(); }
@@ -572,20 +572,24 @@ function chipsFor(r){
   return `<div class="chips">${c.join('')}</div>`;
 }
 
-function renderQuero(){
-  const bib = FILTER.bib;
+let CAT = 'bib';   // dentro do Catálogo: 'bib' (todos os restaurantes) ou 'google' (busca)
+function renderCatalogo(){
+  let h = `<div class="seg" id="catSeg" style="margin-bottom:10px">
+    <label><input type="radio" name="cat" value="bib" ${CAT==='bib'?'checked':''}><span>${IC('livros')}Biblioteca (${DB.restaurants.length})</span></label>
+    <label><input type="radio" name="cat" value="google" ${CAT==='google'?'checked':''}><span>${IC('busca')}Buscar no Google</span></label></div>`;
+  return h + (CAT==='google' ? renderBuscar() : renderQuero(true));
+}
+function renderQuero(bib=false){
   const base = bib ? DB.restaurants.slice() : DB.restaurants.filter(r=>!visited(r) && naLista(r));
   let list = applyFilter(base);
   if(FILTER.duoHoje) list = list.filter(duoToday);
   list.sort(bib ? (a,b)=>(duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name)
                 : (a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
   const nLista = DB.restaurants.filter(r=>!visited(r) && naLista(r)).length;
-  let h = `<div class="seg" id="bibSeg" style="margin-bottom:10px">
-    <label><input type="radio" name="bib" value="0" ${bib?'':'checked'}><span>${IC('marca')}Quero ir (${nLista})</span></label>
-    <label><input type="radio" name="bib" value="1" ${bib?'checked':''}><span>${IC('livros')}Biblioteca (${DB.restaurants.length})</span></label></div>`;
+  let h = '';
   h += toolbar(true);
   if(bib) h += `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Todos os restaurantes (Duo Gourmet e os que vocês salvaram). Toque em <b>+ Quero ir</b> para levar para a sua lista.</div>`;
-  if(!base.length) return h + `<div class="empty"><b>${IC('marca')}</b>Sua lista está vazia.<br>Abra a <b style="display:inline;font-size:inherit">Biblioteca</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
+  if(!base.length) return h + `<div class="empty"><b>${IC('marca')}</b>Sua lista está vazia.<br>Abra o <b style="display:inline;font-size:inherit">Catálogo</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
   if(!list.length) return h + semResultado();
   if(bib){
     const mostra = list.slice(0, FILTER.bibN);
@@ -717,7 +721,7 @@ function bindList(){
     e.stopPropagation(); const r = DB.restaurants.find(x=>x.id===b.dataset.quero); if(!r) return;
     r.quero = !naLista(r); save(); render(); toast(r.quero ? `${r.name} entrou em Quero ir` : `${r.name} saiu da lista`);
   });
-  document.querySelectorAll('[name=bib]').forEach(x=>x.onchange=()=>{ FILTER.bib = x.value==='1'; FILTER.bibN=60; render(); window.scrollTo(0,0); });
+  document.querySelectorAll('[name=cat]').forEach(x=>x.onchange=()=>{ CAT = x.value; FILTER.bibN=60; render(); window.scrollTo(0,0); });
   const bm = document.getElementById('bibMais'); if(bm) bm.onclick = () => { FILTER.bibN += 60; render(); };
   document.querySelectorAll('.r-card').forEach(c=>{ c.onclick = () => openDetail(c.dataset.id); segurar(c, () => editarNotaSegurando(c.dataset.id)); });
 }
