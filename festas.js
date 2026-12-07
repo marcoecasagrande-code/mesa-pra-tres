@@ -61,7 +61,7 @@
     if (F === 'natal') {
       chuva('festa-flake', 45);
       add(`<defs><linearGradient id="fgGorro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c48a"/><stop offset=".55" stop-color="${G}"/><stop offset="1" stop-color="${B}"/></linearGradient></defs>
-      <g style="opacity:0;animation:spUp .6s ease-out 1.3s forwards"><g transform="translate(5 -10) rotate(-12 100 82) translate(100 82) scale(.88) translate(-100 -82)">
+      <g style="opacity:0;animation:spUp .6s ease-out 1.3s forwards"><g transform="translate(-3 -8) rotate(-12 100 82) translate(100 82) scale(.88) translate(-100 -82)">
         <path d="M86 80C87 62 93 46 105 38C113 33 123 35 129 42C134 48 137 57 139 68C136 62 131 54 125 53C120 54 118 66 119 80Z" fill="url(#fgGorro)" stroke="none"/>
         <path d="M106 43C114 38 123 40 128 47" stroke="#f1e2c2" stroke-width="1.2" fill="none" opacity=".55"/>
         <path d="M97 78C97 64 101 52 108 45" stroke="#6e5530" stroke-width="1" fill="none" opacity=".5"/>
