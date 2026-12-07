@@ -1,0 +1,122 @@
+/* Mesa pra Três — decorações de datas festivas.
+   Liga sozinho pela data. Para ver uma prévia: ?festa=natal | reveillon | carnaval | pascoa | junina | aniversario (&quem=Nome). */
+(function () {
+  const G = '#c9a96e', G2 = '#e6cf9f', B = '#8a6a3b';
+  const ANIVERSARIOS = {};            // 'MM-DD': 'Nome'  (a preencher com as datas da família)
+  const params = new URLSearchParams(location.search);
+
+  function pascoa(ano) {              // domingo de Páscoa (algoritmo de Meeus)
+    const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4,
+      f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+      i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(ano, mes - 1, dia);
+  }
+  const dias = (a, b) => Math.round((a - b) / 864e5);
+  function porData(d) {
+    const m = d.getMonth() + 1, dia = d.getDate(), chave = String(m).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+    if (ANIVERSARIOS[chave]) return { festa: 'aniversario', quem: ANIVERSARIOS[chave] };
+    if (m === 12 && dia <= 26) return { festa: 'natal' };
+    if ((m === 12 && dia >= 27) || (m === 1 && dia <= 2)) return { festa: 'reveillon' };
+    const hoje = new Date(d.getFullYear(), d.getMonth(), d.getDate()), p = pascoa(d.getFullYear()), x = dias(hoje, p);
+    if (x >= -51 && x <= -46) return { festa: 'carnaval' };
+    if (x >= -7 && x <= 0) return { festa: 'pascoa' };
+    if (m === 6) return { festa: 'junina' };
+    return null;
+  }
+  const escolha = params.get('festa') ? { festa: params.get('festa'), quem: params.get('quem') || 'Moema' } : porData(new Date());
+  if (!escolha) return;
+  const F = escolha.festa;
+  window.FESTA = escolha;
+  document.documentElement.classList.add('festa', 'festa-' + F);
+
+  const css = `
+  .festa-flake{position:absolute;top:-12px;width:5px;height:5px;border-radius:50%;background:${G2};opacity:.8;animation:festaCai linear infinite;pointer-events:none}
+  @keyframes festaCai{to{transform:translateY(110vh) translateX(30px)}}
+  .festa-conf{position:absolute;top:-14px;width:6px;height:10px;opacity:.85;animation:festaCai linear infinite;pointer-events:none}
+  .festa-svg{position:absolute;pointer-events:none;overflow:visible}
+  .festa-svg *{fill:none;stroke:${G};stroke-linecap:round;stroke-linejoin:round}
+  .festa-pop{opacity:0;animation:festaPop 1.4s ease-out infinite}
+  @keyframes festaPop{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
+  .festa-sobe{animation:festaSobe 3s ease-in-out infinite alternate}
+  @keyframes festaSobe{from{transform:translateY(6px)}to{transform:translateY(-6px)}}
+  .festa-chama{transform-origin:100px 190px;animation:festaChama .5s ease-in-out infinite alternate}
+  @keyframes festaChama{from{transform:scaleY(.92)}to{transform:scaleY(1.06)}}
+  .festa-topo{position:absolute;pointer-events:none}
+  html.festa-pascoa .r-card{position:relative;overflow:visible}
+  html.festa-pascoa .card .r-card::before{display:none}
+  html.festa-pascoa .r-card::before{content:'';position:absolute;top:-17px;right:96px;width:26px;height:20px;background:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'><g fill='none' stroke='${G}' stroke-width='1.4' stroke-linecap='round'><path d='M8 20C5 12 5 3 8 1c3 2 3 11 2 19'/><path d='M16 20c-1-8-1-17 2-19 3 2 3 11 0 19'/></g></svg>`)}") no-repeat center/contain}
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = (w, h, vb, html, style) => { const s = document.createElementNS(svgNS, 'svg'); s.setAttribute('viewBox', vb); s.setAttribute('class', 'festa-svg'); s.setAttribute('width', w); s.setAttribute('height', h); s.style.cssText = style || ''; s.innerHTML = html; s.querySelectorAll('[fill],[stroke],[stroke-width]').forEach(e => ['fill','stroke','stroke-width'].forEach(a => { if (e.hasAttribute(a)) e.style.setProperty(a, e.getAttribute(a)); })); return s; };
+
+  /* ---------- Abertura ---------- */
+  const sp = document.getElementById('splash');
+  if (sp) {
+    const logo = sp.querySelector('.sp-logo'), tres = sp.querySelector('.sp-3'), sub = sp.querySelector('.sp-sub');
+    const add = html => { const g = document.createElementNS(svgNS, 'g'); g.innerHTML = html; g.querySelectorAll('[fill],[stroke],[stroke-width]').forEach(e => ['fill','stroke','stroke-width'].forEach(a => { if (e.hasAttribute(a)) e.style.setProperty(a, e.getAttribute(a)); })); logo.appendChild(g); return g; };
+    const chuva = (cls, n, cores) => { for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = cls; e.style.left = Math.random() * 100 + '%'; e.style.animationDuration = 3 + Math.random() * 4 + 's'; e.style.animationDelay = -Math.random() * 6 + 's'; if (cores) { e.style.background = cores[i % cores.length]; e.style.transform = `rotate(${Math.random() * 180}deg)`; } sp.appendChild(e); } };
+    if (F === 'natal') {
+      chuva('festa-flake', 45);
+      add(`<g style="opacity:0;animation:spUp .6s ease-out 1.3s forwards" transform="rotate(-12 100 78)">
+        <path d="M86 76q4-26 22-30q14-2 20 14" fill="${G}" stroke="none" opacity=".85"/>
+        <path d="M82 78q18-7 36 0" stroke="${G2}" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="128" cy="62" r="5" fill="${G2}" stroke="none"/></g>`);
+      sub.textContent = 'Feliz Natal à mesa';
+    }
+    if (F === 'reveillon') {
+      tres.style.display = 'none';
+      add(`<g style="opacity:0;animation:spUp .6s ease-out .9s forwards" stroke="${G}" stroke-width="2" fill="none">
+        <g transform="rotate(-14 88 100)"><path d="M80 70h16l-2 28a6 6 0 0 1-12 0z"/><path d="M88 104v22M81 126h14"/><path d="M82 84h12" stroke-width="1" opacity=".6"/></g>
+        <g transform="rotate(14 112 100)"><path d="M104 70h16l-2 28a6 6 0 0 1-12 0z"/><path d="M112 104v22M105 126h14"/><path d="M106 84h12" stroke-width="1" opacity=".6"/></g>
+        <path d="M100 60v-8M93 62l-4-6M107 62l4-6" stroke="${G2}"/></g>`);
+      const fogo = (x, y, s, d) => { const raios = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${50 + Math.cos(a) * 14} ${50 + Math.sin(a) * 14}L${50 + Math.cos(a) * 40} ${50 + Math.sin(a) * 40}"/>`; }).join(''); const e = svg(s, s, '0 0 100 100', `<g class="festa-pop" style="animation-delay:${d}s;transform-origin:50px 50px" stroke-width="2.4">${raios}</g>`, `left:${x};top:${y}`); sp.appendChild(e); };
+      fogo('8%', '10%', 120, 0); fogo('62%', '6%', 140, .5); fogo('70%', '62%', 100, .9); fogo('4%', '66%', 90, 1.2);
+      sub.textContent = 'Boas mesas em 2027!';
+    }
+    if (F === 'carnaval') {
+      chuva('festa-conf', 60, [G, G2, B, '#f1e6cf']);
+      add(`<g style="opacity:0;animation:spUp .6s ease-out 1.3s forwards"><path d="M72 92q28-14 56 0q-2 14-14 14q-8 0-14-7q-6 7-14 7q-12 0-14-14z" fill="${G}" stroke="none" opacity=".92"/>
+        <ellipse cx="88" cy="96" rx="6" ry="3.6" fill="#111110"/><ellipse cx="112" cy="96" rx="6" ry="3.6" fill="#111110"/>
+        <path d="M128 92q14-10 20-28M131 90q18-4 24-18" stroke="${G2}" stroke-width="1.5" fill="none"/></g>`);
+      sub.textContent = 'Bom Carnaval!';
+    }
+    if (F === 'pascoa') {
+      tres.style.display = 'none';
+      add(`<g style="opacity:0;animation:spUp .6s ease-out .9s forwards" fill="none" stroke="${G}" stroke-width="2"><path d="M100 72c13 0 22 20 22 33a22 22 0 0 1-44 0c0-13 9-33 22-33z"/>
+        <path d="M80 100l7-6 7 6 6-6 6 6 7-6 7 6" stroke-width="1.6"/><path d="M80 112l7-5 7 5 6-5 6 5 7-5 7 5" stroke-width="1" opacity=".6"/></g>`);
+      sub.textContent = 'Feliz Páscoa';
+    }
+    if (F === 'junina') {
+      const band = Array.from({ length: 9 }, (_, i) => `<path d="M${10 + i * 20} ${14 + Math.sin(i / 8 * Math.PI) * 10}l9 16 9-16z" fill="${[G, B, G2][i % 3]}" stroke="none"/>`).join('');
+      sp.prepend(svg('100%', 60, '0 0 200 40', `<path d="M0 12Q100 34 200 12" stroke-width="1"/>${band}`, 'left:0;top:6%'));
+      add(`<g class="festa-chama" style="opacity:0;animation:spUp .6s ease-out 1.2s forwards, festaChama .5s ease-in-out 1.8s infinite alternate">
+        <path d="M100 196c-12 0-16-10-10-20 2 6 6 6 6 0 0-8 8-12 8-20 6 8 10 14 10 24s-4 16-14 16z" fill="${G}" stroke="none" opacity=".9"/>
+        <path d="M84 200l32-8M84 192l32 8" stroke="${B}" stroke-width="4" stroke-linecap="round"/></g>`);
+      sub.textContent = 'Arraiá da família';
+    }
+    if (F === 'aniversario') {
+      const balao = (x, d, c) => `<g class="festa-sobe" style="animation-delay:${d}s"><ellipse cx="${x}" cy="40" rx="13" ry="16" fill="${c}" stroke="none" opacity=".9"/><path d="M${x} 56q-4 14 3 26" stroke="${G}" stroke-width="1" fill="none"/></g>`;
+      add(`<g style="opacity:0;animation:spUp .6s ease-out 1.2s forwards">${balao(28, 0, G)}${balao(176, .6, B)}${balao(158, 1.1, G2)}</g>`);
+      sub.textContent = 'Feliz aniversário, ' + escolha.quem + '!';
+    }
+  }
+
+  /* ---------- Topo do app e textos ---------- */
+  function topo() {
+    if (F === 'aniversario') { const b = document.getElementById('btnSorteio'); if (b && !b.dataset.festa) { b.dataset.festa = 1; b.lastChild.textContent = 'Onde comemorar hoje?'; } }
+    const h = document.querySelector('header'); if (!h || h.querySelector('.festa-topo')) return;
+    let el = null;
+    if (F === 'natal') el = svg(46, 34, '0 0 46 34', `<path d="M4 20c6-12 14-12 20-6-6 2-6 8-10 10s-8 0-10-4zM42 20c-6-12-14-12-20-6 6 2 6 8 10 10s8 0 10-4z" stroke-width="1.4"/><circle cx="20" cy="12" r="3" fill="${G}" stroke="none"/><circle cx="26" cy="12" r="3" fill="${G2}" stroke="none"/><circle cx="23" cy="7" r="3" fill="${B}" stroke="none"/>`, 'right:62px;top:calc(env(safe-area-inset-top) + 14px)');
+    if (F === 'reveillon') el = svg(60, 40, '0 0 60 40', `<path d="M10 20h8M14 16v8M40 8h6M43 5v6M48 28h8M52 24v8" stroke-width="1.4"/><circle cx="30" cy="24" r="1.6" fill="${G2}" stroke="none"/>`, 'right:56px;top:calc(env(safe-area-inset-top) + 8px)');
+    if (F === 'carnaval') el = svg('100%', 12, '0 0 200 20', `<path d="M0 6q10 10 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" stroke-width="1.2"/><path d="M0 14q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" stroke="${B}" stroke-width="1"/>`, 'left:0;top:calc(env(safe-area-inset-top) - 2px);opacity:.85');
+    if (F === 'pascoa') el = svg(54, 34, '0 0 54 34', `<path d="M14 6c6 0 10 10 10 16a10 10 0 0 1-20 0c0-6 4-16 10-16z" fill="${G}" stroke="none" opacity=".85"/><path d="M38 10c5 0 8 8 8 13a8 8 0 0 1-16 0c0-5 3-13 8-13z" stroke-width="1.4"/><path d="M31 22l4-3 3 3 4-3 4 3" stroke-width="1"/>`, 'right:60px;top:calc(env(safe-area-inset-top) + 10px)');
+    if (F === 'junina') { const band = Array.from({ length: 14 }, (_, i) => `<path d="M${4 + i * 14} ${6 + Math.sin(i / 13 * Math.PI) * 6}l6 10 6-10z" fill="${[G, B, G2][i % 3]}" stroke="none"/>`).join(''); el = svg('100%', 16, '0 0 200 24', `<path d="M0 6Q100 20 200 6" stroke-width=".8"/>${band}`, 'left:0;top:calc(env(safe-area-inset-top) - 2px);opacity:.85'); }
+    if (F === 'aniversario') el = svg(50, 40, '0 0 50 40', `<ellipse cx="16" cy="14" rx="9" ry="11" fill="${G}" stroke="none"/><ellipse cx="34" cy="12" rx="8" ry="10" fill="${B}" stroke="none"/><path d="M16 25q-2 8 2 14M34 22q2 8-2 16" stroke-width="1"/>`, 'right:60px;top:calc(env(safe-area-inset-top) + 8px)');
+    if (el) { el.classList.add('festa-topo'); h.appendChild(el); }
+  }
+  const obs = () => { topo(); new MutationObserver(topo).observe(document.getElementById('main') || document.body, { childList: true }); };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', obs) : obs();
+})();
