@@ -60,10 +60,15 @@
     const chuva = (cls, n, cores) => { for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = cls; e.style.left = Math.random() * 100 + '%'; e.style.animationDuration = 3 + Math.random() * 4 + 's'; e.style.animationDelay = -Math.random() * 6 + 's'; if (cores) { e.style.background = cores[i % cores.length]; e.style.transform = `rotate(${Math.random() * 180}deg)`; } sp.appendChild(e); } };
     if (F === 'natal') {
       chuva('festa-flake', 45);
-      add(`<g style="opacity:0;animation:spUp .6s ease-out 1.3s forwards" transform="rotate(-12 100 78)">
-        <path d="M86 76q4-26 22-30q14-2 20 14" fill="${G}" stroke="none" opacity=".85"/>
-        <path d="M82 78q18-7 36 0" stroke="${G2}" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <circle cx="128" cy="62" r="5" fill="${G2}" stroke="none"/></g>`);
+      add(`<defs><linearGradient id="fgGorro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c48a"/><stop offset=".55" stop-color="${G}"/><stop offset="1" stop-color="${B}"/></linearGradient></defs>
+      <g style="opacity:0;animation:spUp .6s ease-out 1.3s forwards"><g transform="translate(5 -10) rotate(-12 100 82) translate(100 82) scale(.88) translate(-100 -82)">
+        <path d="M86 80C87 62 93 46 105 38C113 33 123 35 129 42C134 48 137 57 139 68C136 62 131 54 125 53C120 54 118 66 119 80Z" fill="url(#fgGorro)" stroke="none"/>
+        <path d="M106 43C114 38 123 40 128 47" stroke="#f1e2c2" stroke-width="1.2" fill="none" opacity=".55"/>
+        <path d="M97 78C97 64 101 52 108 45" stroke="#6e5530" stroke-width="1" fill="none" opacity=".5"/>
+        <path d="M80 80q2-5 7-4q3-4 7-2q3-3 7-1q4-3 8 0q4-2 7 1q5-2 7 3q4 3 1 7q-1 5-6 4q-4 3-8 0q-3 3-7 0q-4 3-7 0q-4 3-7 0q-5 2-7-2q-4-3-2-6z" fill="#f4ead6" stroke="#c9a96e" stroke-width=".8"/>
+        <circle cx="139" cy="71" r="6.5" fill="#f4ead6" stroke="#c9a96e" stroke-width=".8"/>
+        <path d="M136 69l1.5 1.5M140 68l-.5 2M141 73l-1.5-1" stroke="#c9a96e" stroke-width=".7" fill="none" opacity=".7"/>
+      </g></g>`);
       sub.textContent = 'Feliz Natal à mesa';
     }
     if (F === 'reveillon') {
