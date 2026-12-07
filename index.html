@@ -250,6 +250,7 @@ header .gear{filter:none}
 .cifroes button{background:none;border:0;cursor:pointer;font:600 22px/1 "Cormorant Garamond",serif;color:var(--line);padding:2px 4px;transition:color .15s}
 .cifroes button.on{color:var(--pri)}
 .preco-leg{font-size:11px;line-height:1.3;color:var(--muted);margin-left:auto;text-align:right;max-width:46%}
+.quem-add{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--pri);opacity:.85;white-space:nowrap}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
 .selwrap::after{content:'';position:absolute;right:10px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
@@ -612,7 +613,7 @@ function renderQuero(bib=false){
           <div class="title">${esc(r.name)}</div>
           <div class="muted">${esc(r.area||'')}${r.prio?` · ${'★'.repeat(r.prio)} vontade`:''}</div>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;margin-top:-6px;margin-right:-6px"><button class="xmini" data-quero="${r.id}" title="Tirar da lista" aria-label="Tirar da lista">✕</button><button class="btn sm acc" data-visit="${r.id}">Avaliar</button></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;margin-top:-6px;margin-right:-6px"><div class="row" style="gap:2px;align-items:center">${r.queroPor?`<span class="quem-add">por ${esc(r.queroPor)}</span>`:''}<button class="xmini" data-quero="${r.id}" title="Tirar da lista" aria-label="Tirar da lista">✕</button></div><button class="btn sm acc" data-visit="${r.id}">Avaliar</button></div>
       </div>
       ${chipsFor(r)}
       ${r.notes?`<div class="muted" style="margin-top:6px">${esc(r.notes)}</div>`:''}
@@ -719,7 +720,7 @@ function bindList(){
   document.querySelectorAll('[data-visit]').forEach(b=>b.onclick = e => { e.stopPropagation(); openVisitForm(b.dataset.visit); });
   document.querySelectorAll('[data-quero]').forEach(b=>b.onclick = e => {
     e.stopPropagation(); const r = DB.restaurants.find(x=>x.id===b.dataset.quero); if(!r) return;
-    r.quero = !naLista(r); save(); render(); toast(r.quero ? `${r.name} entrou em Quero ir` : `${r.name} saiu da lista`);
+    r.quero = !naLista(r); if(r.quero) r.queroPor = nomeLogado() || null; save(); render(); toast(r.quero ? `${r.name} entrou em Quero ir` : `${r.name} saiu da lista`);
   });
   document.querySelectorAll('[name=cat]').forEach(x=>x.onchange=()=>{ CAT = x.value; FILTER.bibN=60; render(); window.scrollTo(0,0); });
   const bm = document.getElementById('bibMais'); if(bm) bm.onclick = () => { FILTER.bibN += 60; render(); };
@@ -1155,7 +1156,7 @@ function openRestForm(id, preset){
     };
     if(!data.name) return;
     if(id) Object.assign(r, data);
-    else DB.restaurants.push({id:uid(), created:today(), visits:[], quero:true, ...(preset||{}), ...data});
+    else DB.restaurants.push({id:uid(), created:today(), visits:[], quero:true, queroPor: nomeLogado() || null, ...(preset||{}), ...data});
     save(); closeSheet(); render(); toast(id?'Atualizado':'Adicionado à lista');
   };
   const del = document.getElementById('rDel');
