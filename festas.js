@@ -1,8 +1,9 @@
 /* Mesa pra Três — decorações de datas festivas.
-   Liga sozinho pela data. Para ver uma prévia: ?festa=natal | reveillon | carnaval | pascoa | junina | aniversario (&quem=Nome). */
+   Liga sozinho pela data. Para ver uma prévia: ?festa=natal | reveillon | carnaval | pascoa | junina | aniversario (&quem=Nome) | casamento. */
 (function () {
   const G = '#c9a96e', G2 = '#e6cf9f', B = '#8a6a3b';
-  const ANIVERSARIOS = {};            // 'MM-DD': 'Nome'  (a preencher com as datas da família)
+  const ANIVERSARIOS = { '05-27': 'Marco', '09-09': 'Moema', '06-26': 'Alice' };
+  const CASAMENTO = { dia: '02-18', ano: 2006 };
   const params = new URLSearchParams(location.search);
 
   function pascoa(ano) {              // domingo de Páscoa (algoritmo de Meeus)
@@ -15,6 +16,7 @@
   const dias = (a, b) => Math.round((a - b) / 864e5);
   function porData(d) {
     const m = d.getMonth() + 1, dia = d.getDate(), chave = String(m).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+    if (chave === CASAMENTO.dia) return { festa: 'casamento', anos: d.getFullYear() - CASAMENTO.ano };
     if (ANIVERSARIOS[chave]) return { festa: 'aniversario', quem: ANIVERSARIOS[chave] };
     if (m === 12 && dia <= 26) return { festa: 'natal' };
     if ((m === 12 && dia >= 27) || (m === 1 && dia <= 2)) return { festa: 'reveillon' };
@@ -24,7 +26,7 @@
     if (m === 6) return { festa: 'junina' };
     return null;
   }
-  const escolha = params.get('festa') ? { festa: params.get('festa'), quem: params.get('quem') || 'Moema' } : porData(new Date());
+  const escolha = params.get('festa') ? { festa: params.get('festa'), quem: params.get('quem') || 'Moema', anos: new Date().getFullYear() - CASAMENTO.ano } : porData(new Date());
   if (!escolha) return;
   const F = escolha.festa;
   window.FESTA = escolha;
@@ -39,6 +41,7 @@
   .festa-pop{opacity:0;animation:festaPop 1.4s ease-out infinite}
   @keyframes festaPop{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:scale(1.1)}}
   .festa-sobe{animation:festaSobe 3s ease-in-out infinite alternate}
+  @keyframes festaSobeTela{to{transform:translateY(-110vh) translateX(-20px)}}
   @keyframes festaSobe{from{transform:translateY(6px)}to{transform:translateY(-6px)}}
   .festa-chama{transform-origin:100px 190px;animation:festaChama .5s ease-in-out infinite alternate}
   @keyframes festaChama{from{transform:scaleY(.92)}to{transform:scaleY(1.06)}}
@@ -102,6 +105,14 @@
         <path d="M84 200l32-8M84 192l32 8" stroke="${B}" stroke-width="4" stroke-linecap="round"/></g>`);
       sub.textContent = 'Arraiá da família';
     }
+    if (F === 'casamento') {
+      tres.style.display = 'none';
+      for (let i = 0; i < 14; i++) { const e = svg(14, 13, '0 0 14 13', `<path d="M7 12C2 8 0 6 0 3.5A3.5 3.5 0 0 1 7 2a3.5 3.5 0 0 1 7 1.5C14 6 12 8 7 12z" fill="${[G, G2, B][i % 3]}" stroke="none"/>`, `left:${Math.random() * 100}%;bottom:-20px;opacity:.75;animation:festaSobeTela ${5 + Math.random() * 4}s linear ${-Math.random() * 8}s infinite`); sp.appendChild(e); }
+      add(`<g style="opacity:0;animation:spUp .6s ease-out .9s forwards" fill="none" stroke="${G}" stroke-width="2.6">
+        <circle cx="91" cy="104" r="15"/><circle cx="109" cy="104" r="15" stroke="${G2}"/>
+        <path d="M86 86l5-6 5 6-5 4z" stroke-width="1.4" fill="${G2}"/></g>`);
+      sub.textContent = escolha.anos + ' anos de casamento';
+    }
     if (F === 'aniversario') {
       const balao = (x, d, c) => `<g class="festa-sobe" style="animation-delay:${d}s"><ellipse cx="${x}" cy="40" rx="13" ry="16" fill="${c}" stroke="none" opacity=".9"/><path d="M${x} 56q-4 14 3 26" stroke="${G}" stroke-width="1" fill="none"/></g>`;
       add(`<g style="opacity:0;animation:spUp .6s ease-out 1.2s forwards">${balao(28, 0, G)}${balao(176, .6, B)}${balao(158, 1.1, G2)}</g>`);
@@ -111,7 +122,7 @@
 
   /* ---------- Topo do app e textos ---------- */
   function topo() {
-    if (F === 'aniversario') { const b = document.getElementById('btnSorteio'); if (b && !b.dataset.festa) { b.dataset.festa = 1; b.lastChild.textContent = 'Onde comemorar hoje?'; } }
+    if (F === 'aniversario' || F === 'casamento') { const b = document.getElementById('btnSorteio'); if (b && !b.dataset.festa) { b.dataset.festa = 1; b.lastChild.textContent = 'Onde comemorar hoje?'; } }
     const h = document.querySelector('header'); if (!h || h.querySelector('.festa-topo')) return;
     let el = null;
     if (F === 'natal') el = svg(46, 34, '0 0 46 34', `<path d="M4 20c6-12 14-12 20-6-6 2-6 8-10 10s-8 0-10-4zM42 20c-6-12-14-12-20-6 6 2 6 8 10 10s8 0 10-4z" stroke-width="1.4"/><circle cx="20" cy="12" r="3" fill="${G}" stroke="none"/><circle cx="26" cy="12" r="3" fill="${G2}" stroke="none"/><circle cx="23" cy="7" r="3" fill="${B}" stroke="none"/>`, 'right:62px;top:calc(env(safe-area-inset-top) + 14px)');
@@ -120,6 +131,7 @@
     if (F === 'pascoa') el = svg(54, 34, '0 0 54 34', `<path d="M14 6c6 0 10 10 10 16a10 10 0 0 1-20 0c0-6 4-16 10-16z" fill="${G}" stroke="none" opacity=".85"/><path d="M38 10c5 0 8 8 8 13a8 8 0 0 1-16 0c0-5 3-13 8-13z" stroke-width="1.4"/><path d="M31 22l4-3 3 3 4-3 4 3" stroke-width="1"/>`, 'right:60px;top:calc(env(safe-area-inset-top) + 10px)');
     if (F === 'junina') { const band = Array.from({ length: 14 }, (_, i) => `<path d="M${4 + i * 14} ${6 + Math.sin(i / 13 * Math.PI) * 6}l6 10 6-10z" fill="${[G, B, G2][i % 3]}" stroke="none"/>`).join(''); el = svg('100%', 16, '0 0 200 24', `<path d="M0 6Q100 20 200 6" stroke-width=".8"/>${band}`, 'left:0;top:calc(env(safe-area-inset-top) - 2px);opacity:.85'); }
     if (F === 'aniversario') el = svg(50, 40, '0 0 50 40', `<ellipse cx="16" cy="14" rx="9" ry="11" fill="${G}" stroke="none"/><ellipse cx="34" cy="12" rx="8" ry="10" fill="${B}" stroke="none"/><path d="M16 25q-2 8 2 14M34 22q2 8-2 16" stroke-width="1"/>`, 'right:60px;top:calc(env(safe-area-inset-top) + 8px)');
+    if (F === 'casamento') el = svg(50, 34, '0 0 50 34', `<circle cx="19" cy="18" r="10" stroke-width="1.8"/><circle cx="31" cy="18" r="10" stroke="${G2}" stroke-width="1.8"/>`, 'right:60px;top:calc(env(safe-area-inset-top) + 10px)');
     if (el) { el.classList.add('festa-topo'); h.appendChild(el); }
   }
   const obs = () => { topo(); new MutationObserver(topo).observe(document.getElementById('main') || document.body, { childList: true }); };
