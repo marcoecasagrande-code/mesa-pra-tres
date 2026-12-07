@@ -270,7 +270,7 @@ header .gear{filter:none}
   const centra = () => { try{ const b = tres.getBBox(); if(!b.height) return; tres.setAttribute('y', +tres.getAttribute('y') + (100 - (b.y + b.height/2))); }catch(e){} };
   centra(); if(document.fonts) document.fonts.ready.then(centra);
   sp.addEventListener('click', sair);
-  setTimeout(sair, 2700);
+  setTimeout(function(){ window.FESTA ? setTimeout(sair, 2000) : sair(); }, 2700); /* em datas festivas, 2 s a mais */
 })();
 </script>
 <script src="festas.js"></script>
