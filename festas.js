@@ -2,7 +2,7 @@
    Liga sozinho pela data. Para ver uma prévia: ?festa=natal | reveillon | carnaval | pascoa | junina | aniversario (&quem=Nome) | casamento. */
 (function () {
   const G = '#c9a96e', G2 = '#e6cf9f', B = '#8a6a3b';
-  const ANIVERSARIOS = { '05-27': 'Marco', '09-09': 'Moema', '06-26': 'Alice' };
+  const ANIVERSARIOS = { '05-27': 'Marco', '09-09': 'Moema', '06-19': 'Alice' };
   const CASAMENTO = { dia: '02-18', ano: 2006 };
   const params = new URLSearchParams(location.search);
 
