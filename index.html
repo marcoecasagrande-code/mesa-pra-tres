@@ -339,7 +339,7 @@ if(SYNC){
     SYNCED = Object.fromEntries(DB.restaurants.map(r=>[r.id, JSON.stringify(r)]));
     if(st.people) PEOPLE_SYNCED = JSON.stringify(DB.people);
     const a=document.activeElement, isQ=a&&a.id==='fq', pos=isQ?a.selectionStart:0;
-    render(); verCompartilhamento(); completarBiblioteca();
+    render(); verCompartilhamento(); completarBiblioteca(); sincronizarNovidades();
     if(isQ){ const n=document.getElementById('fq'); n.focus(); n.setSelectionRange(pos,pos); }
   });
 }
@@ -561,6 +561,7 @@ function chipsFor(r){
   const c = [];
   if(r.duo){
     c.push(`<span class="chip duo">Duo Gourmet</span>`);
+    if(recente(r.novoDuo)) c.push(`<span class="chip today">Novo</span>`);
     if(duoToday(r)) c.push(`<span class="chip today">vale hoje</span>`);
     if(r.duoDays && r.duoDays.length && r.duoDays.length<7) c.push(`<span class="chip">${r.duoDays.slice().sort().map(d=>DAYS[d]).join(' ')}</span>`);
     if(r.duoPeriod) c.push(`<span class="chip">${PERIODS[r.duoPeriod]}</span>`);
@@ -582,14 +583,16 @@ function renderCatalogo(){
   return h + (CAT==='google' ? renderBuscar() : renderQuero(true));
 }
 function renderQuero(bib=false){
-  const base = bib ? DB.restaurants.slice() : DB.restaurants.filter(r=>!visited(r) && naLista(r));
+  const base = bib ? DB.restaurants.filter(r=>!FILTER.soNovos || (r.duo && recente(r.novoDuo))) : DB.restaurants.filter(r=>!visited(r) && naLista(r));
   let list = applyFilter(base);
   if(FILTER.duoHoje) list = list.filter(duoToday);
   list.sort(bib ? (a,b)=>(duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name)
                 : (a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
   const nLista = DB.restaurants.filter(r=>!visited(r) && naLista(r)).length;
   let h = '';
+  if(!bib) h += avisoNovidades();
   h += toolbar(true);
+  if(bib && FILTER.soNovos) h += `<div style="margin:-4px 2px 10px"><button class="btn sm sec" id="todosBib">Só os novos do Duo ✕</button></div>`;
   if(bib) h += `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Todos os restaurantes (Duo Gourmet e os que vocês salvaram). Toque em <b>+ Quero ir</b> para levar para a sua lista.</div>`;
   if(!base.length) return h + `<div class="empty"><b>${IC('marca')}</b>Sua lista está vazia.<br>Abra o <b style="display:inline;font-size:inherit">Catálogo</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
   if(!list.length) return h + semResultado();
@@ -713,6 +716,8 @@ function bindList(){
   const ig = document.getElementById('irGoogle'); if(ig) ig.onclick = () => irParaBusca(FILTER.q.trim());
   const fn = document.getElementById('fn'); if(fn) fn.onchange = e => { FILTER.minNota = +e.target.value; render(); };
   bindBuscar(); bindMapa();
+  bindNovidades();
+  const tb = document.getElementById('todosBib'); if(tb) tb.onclick = () => { FILTER.soNovos = false; render(); };
   carregarFotos(document.getElementById('main'));
   const fcity = document.getElementById('fcity'); if(fcity) fcity.onchange = e => { FILTER.city = e.target.value; render(); };
   const rg = document.getElementById('regras'); if(rg) rg.onclick = () => { const t=document.getElementById('regrasTxt'); t.style.display = t.style.display?'':'none'; };
@@ -1356,7 +1361,63 @@ function seedDemo(){
   save();
 }
 
+/* Novidades: toda segunda o GitHub confere o site do Duo Gourmet em BH (dados/duo-gourmet-bh.json)
+   e a Claude procura inaugurações em BH (dados/novidades-bh.json). Novos do Duo entram na Biblioteca
+   com o selo "Novo"; inaugurações aparecem num aviso para levar ao "Quero ir" ou dispensar. */
+let NOVIDADES = [], NOV_OK = false;
+const NOV_DIAS = 21;
+function recente(d){ return !!d && (Date.now() - new Date(d+'T12:00:00').getTime()) < NOV_DIAS*864e5; }
+function dispensadas(){ try{ return JSON.parse(localStorage.getItem('mesa.novDisp')||'[]'); }catch(e){ return []; } }
+function novidadesAtivas(){ const fora = new Set(dispensadas()); const ids = new Set(DB.restaurants.map(r=>r.id)); return NOVIDADES.filter(n=>!fora.has(n.id) && !ids.has(n.id)); }
+async function sincronizarNovidades(){
+  if(NOV_OK || (SYNC && !DB.restaurants.length)) return; NOV_OK = true;
+  try{
+    const d = await fetch('dados/duo-gourmet-bh.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+    if(d && Array.isArray(d.restaurants) && d.restaurants.length > 100){
+      const noServidor = SYNC && SYNC.idsNoServidor ? new Set(await SYNC.idsNoServidor()) : null;
+      const por = new Map(DB.restaurants.map(r=>[r.id,r])), ids = new Set(); let mudou = false;
+      d.restaurants.forEach(n=>{
+        ids.add(n.id); const r = por.get(n.id);
+        if(!r){ if(!noServidor || !noServidor.has(n.id)){ DB.restaurants.push({...n, created: today(), novoDuo: n.desde || null}); mudou = true; } return; }
+        if(r.source !== 'duo-gourmet') return;
+        ['duoDays','duoPeriod','duoRules','link'].forEach(k=>{ if(JSON.stringify(r[k]) !== JSON.stringify(n[k])){ r[k] = n[k]; mudou = true; } });
+        if(!r.duo && r.duoSaiu){ r.duo = true; delete r.duoSaiu; mudou = true; }
+        if(n.desde && r.novoDuo !== n.desde){ r.novoDuo = n.desde; mudou = true; }
+      });
+      DB.restaurants.forEach(r=>{ if(r.source==='duo-gourmet' && r.duo && !ids.has(r.id)){ r.duo = false; r.duoSaiu = today(); mudou = true; } });
+      if(mudou) save();
+    }
+  }catch(e){}
+  try{
+    const n = await fetch('dados/novidades-bh.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+    NOVIDADES = (n && Array.isArray(n.lugares)) ? n.lugares.filter(x=>x && x.id && x.name) : [];
+  }catch(e){ NOVIDADES = []; }
+  render();
+}
+function avisoNovidades(){
+  const novosDuo = DB.restaurants.filter(r=>r.duo && recente(r.novoDuo)).length;
+  const inaug = novidadesAtivas();
+  if(!novosDuo && !inaug.length) return '';
+  let h = `<div class="card" style="border-color:var(--acc);margin-bottom:12px"><b>Novidades</b>`;
+  if(novosDuo) h += `<div class="muted" style="margin-top:4px">${novosDuo===1?'1 restaurante entrou':novosDuo+' restaurantes entraram'} no Duo Gourmet nas últimas semanas. <a href="#" id="verNovosDuo">Ver na Biblioteca</a></div>`;
+  inaug.forEach(n=>{ h += `<div class="row between" style="margin-top:10px;gap:8px;align-items:flex-start">
+      <div style="min-width:0"><div class="title" style="font-size:15px">${esc(n.name)}</div>
+      <div class="muted" style="font-size:12px">${esc([n.cuisine,n.area].filter(Boolean).join(' · '))}${n.resumo?`<br>${esc(n.resumo)}`:''}${n.link?` <a href="${esc(n.link)}" target="_blank" rel="noopener">fonte</a>`:''}</div></div>
+      <div style="display:flex;flex-direction:column;gap:4px;flex:none"><button class="btn sm" data-novquero="${esc(n.id)}">+ Quero ir</button><button class="btn sm sec" data-novfora="${esc(n.id)}">Dispensar</button></div></div>`; });
+  return h + `</div>`;
+}
+function bindNovidades(){
+  const v = document.getElementById('verNovosDuo'); if(v) v.onclick = e => { e.preventDefault(); FILTER.soNovos = true; TAB='catalogo'; CAT='bib'; document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on', x.dataset.tab==='catalogo')); render(); window.scrollTo(0,0); };
+  document.querySelectorAll('[data-novquero]').forEach(b=>b.onclick = e => { e.stopPropagation();
+    const n = NOVIDADES.find(x=>x.id===b.dataset.novquero); if(!n) return;
+    DB.restaurants.push({id:n.id, name:n.name, area:n.area||'', city:n.city||'Belo Horizonte', cuisine:n.cuisine||'', price:n.price||0, prio:2, duo:false, duoDays:[], duoPeriod:'', duoRules:'', notes:n.resumo||'', link:n.link||'', visits:[], created:today(), quero:true, queroPor: nomeLogado()||null, source:'novidade'});
+    save(); render(); toast(`${n.name} entrou em Quero ir`); });
+  document.querySelectorAll('[data-novfora]').forEach(b=>b.onclick = e => { e.stopPropagation();
+    localStorage.setItem('mesa.novDisp', JSON.stringify([...dispensadas(), b.dataset.novfora])); render(); });
+}
+
 render();
+if(!SYNC) sincronizarNovidades();
 // toque com vibração curta, como no app de treinos
 document.addEventListener('click', e => { if(e.target.closest('button,.btn,.r-card,.stars') && navigator.vibrate) navigator.vibrate(8); }, true);
 </script>

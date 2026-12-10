@@ -73,6 +73,7 @@
     onChange: f => { ouvintes.push(f); if (aberto) f(estado); },
     saveRest: r => fs.collection(COL).doc(r.id).set(limpa(r)),
     deleteRest: id => fs.collection(COL).doc(id).delete(),
+    idsNoServidor: async () => (await fs.collection(COL).get({ source: "server" })).docs.map(d => d.id),
     savePeople: nomes => fs.doc(CONF).set({ nomes: limpa(nomes) }),
     savePhoto: (id, data) => fs.collection("mesa_fotos").doc(id).set({ data, criado: new Date().toISOString() }),
     getPhoto: async id => { const d = await fs.collection("mesa_fotos").doc(id).get(); return d.exists ? d.data().data : null; },
