@@ -594,7 +594,6 @@ function renderQuero(bib=false){
                 : (a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
   const nLista = DB.restaurants.filter(r=>!visited(r) && naLista(r)).length;
   let h = '';
-  if(!bib) h += avisoNovidades();
   h += toolbar(true);
   if(bib && FILTER.soNovos) h += avisoNovidades();
   if(bib) h += `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Todos os restaurantes (Duo Gourmet e os que vocês salvaram). Toque em <b>+ Quero ir</b> para levar para a sua lista.</div>`;
