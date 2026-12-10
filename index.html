@@ -545,7 +545,10 @@ function toolbar(showDuoToday){
     <select id="fn"><option value="0">${showDuoToday?'Qualquer nota Google':'Qualquer nota'}</option>${(showDuoToday?[4,4.3,4.5,4.7]:[6,7,8,9]).map(n=>`<option value="${n}" ${FILTER.minNota==n?'selected':''}>${showDuoToday?'Google ':'Nossa nota '}${String(n).replace('.',',')}+</option>`).join('')}</select>
   </div>
   ${showDuoToday?`<div class="row between" style="margin:-2px 2px 10px">
-    <label class="toggle"><input type="checkbox" id="fduo" ${FILTER.duoHoje?'checked':''}> Só com Duo Gourmet válido hoje (${DAYS[new Date().getDay()]})</label>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label class="toggle"><input type="checkbox" id="fduo" ${FILTER.duoHoje?'checked':''}> Só com Duo Gourmet válido hoje (${DAYS[new Date().getDay()]})</label>
+      <label class="toggle"><input type="checkbox" id="fnovo" ${FILTER.soNovos?'checked':''}> Só os novos (${DB.restaurants.filter(ehNovo).length})</label>
+    </div>
     <button class="btn sm acc" id="btnSorteio">${IC('brilho')}Onde comer hoje?</button>
   </div>`:''}`;
 }
@@ -561,11 +564,11 @@ function chipsFor(r){
   const c = [];
   if(r.duo){
     c.push(`<span class="chip duo">Duo Gourmet</span>`);
-    if(recente(r.novoDuo)) c.push(`<span class="chip today">Novo</span>`);
     if(duoToday(r)) c.push(`<span class="chip today">vale hoje</span>`);
     if(r.duoDays && r.duoDays.length && r.duoDays.length<7) c.push(`<span class="chip">${r.duoDays.slice().sort().map(d=>DAYS[d]).join(' ')}</span>`);
     if(r.duoPeriod) c.push(`<span class="chip">${PERIODS[r.duoPeriod]}</span>`);
   }
+  if(ehNovo(r)) c.push(`<span class="chip today">Novo</span>`);
   if(r.cuisine) c.push(`<span class="chip">${esc(r.cuisine)}</span>`);
   if(r.price) c.push(`<span class="chip">${'$'.repeat(r.price)}</span>`);
   if(r.conforto!=null) c.push(`<span class="chip">Conforto ${fmtNota(r.conforto)}</span>`);
@@ -583,16 +586,17 @@ function renderCatalogo(){
   return h + (CAT==='google' ? renderBuscar() : renderQuero(true));
 }
 function renderQuero(bib=false){
-  const base = bib ? DB.restaurants.filter(r=>!FILTER.soNovos || (r.duo && recente(r.novoDuo))) : DB.restaurants.filter(r=>!visited(r) && naLista(r));
+  const base = bib ? DB.restaurants.slice() : DB.restaurants.filter(r=>!visited(r) && naLista(r));
   let list = applyFilter(base);
   if(FILTER.duoHoje) list = list.filter(duoToday);
+  if(FILTER.soNovos) list = list.filter(ehNovo);
   list.sort(bib ? (a,b)=>(duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name)
                 : (a,b)=>(b.prio||0)-(a.prio||0) || (duoToday(b)-duoToday(a)) || a.name.localeCompare(b.name));
   const nLista = DB.restaurants.filter(r=>!visited(r) && naLista(r)).length;
   let h = '';
   if(!bib) h += avisoNovidades();
   h += toolbar(true);
-  if(bib && FILTER.soNovos) h += `<div style="margin:-4px 2px 10px"><button class="btn sm sec" id="todosBib">Só os novos do Duo ✕</button></div>`;
+  if(bib && FILTER.soNovos) h += avisoNovidades();
   if(bib) h += `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Todos os restaurantes (Duo Gourmet e os que vocês salvaram). Toque em <b>+ Quero ir</b> para levar para a sua lista.</div>`;
   if(!base.length) return h + `<div class="empty"><b>${IC('marca')}</b>Sua lista está vazia.<br>Abra o <b style="display:inline;font-size:inherit">Catálogo</b> e marque os lugares que querem conhecer, ou toque no <b style="display:inline;font-size:inherit">+</b>.</div>`;
   if(!list.length) return h + semResultado();
@@ -717,7 +721,7 @@ function bindList(){
   const fn = document.getElementById('fn'); if(fn) fn.onchange = e => { FILTER.minNota = +e.target.value; render(); };
   bindBuscar(); bindMapa();
   bindNovidades();
-  const tb = document.getElementById('todosBib'); if(tb) tb.onclick = () => { FILTER.soNovos = false; render(); };
+  const fnv = document.getElementById('fnovo'); if(fnv) fnv.onchange = e => { FILTER.soNovos = e.target.checked; render(); };
   carregarFotos(document.getElementById('main'));
   const fcity = document.getElementById('fcity'); if(fcity) fcity.onchange = e => { FILTER.city = e.target.value; render(); };
   const rg = document.getElementById('regras'); if(rg) rg.onclick = () => { const t=document.getElementById('regrasTxt'); t.style.display = t.style.display?'':'none'; };
@@ -1366,6 +1370,7 @@ function seedDemo(){
    com o selo "Novo"; inaugurações aparecem num aviso para levar ao "Quero ir" ou dispensar. */
 let NOVIDADES = [], NOV_OK = false;
 const NOV_DIAS = 21;
+function ehNovo(r){ return (r.duo && recente(r.novoDuo)) || (r.source==='novidade' && recente(r.created)); }
 function recente(d){ return !!d && (Date.now() - new Date(d+'T12:00:00').getTime()) < NOV_DIAS*864e5; }
 function dispensadas(){ try{ return JSON.parse(localStorage.getItem('mesa.novDisp')||'[]'); }catch(e){ return []; } }
 function novidadesAtivas(){ const fora = new Set(dispensadas()); const ids = new Set(DB.restaurants.map(r=>r.id)); return NOVIDADES.filter(n=>!fora.has(n.id) && !ids.has(n.id)); }
@@ -1395,7 +1400,7 @@ async function sincronizarNovidades(){
   render();
 }
 function avisoNovidades(){
-  const novosDuo = DB.restaurants.filter(r=>r.duo && recente(r.novoDuo)).length;
+  const novosDuo = FILTER.soNovos && TAB==='catalogo' ? 0 : DB.restaurants.filter(r=>r.duo && recente(r.novoDuo)).length;
   const inaug = novidadesAtivas();
   if(!novosDuo && !inaug.length) return '';
   let h = `<div class="card" style="border-color:var(--acc);margin-bottom:12px"><b>Novidades</b>`;
