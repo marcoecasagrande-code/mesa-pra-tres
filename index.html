@@ -100,7 +100,8 @@ select.nota{width:84px;padding:6px 8px;text-align:center;font-weight:600}
 .toast.show{opacity:1}
 a{color:var(--pri2)}
 .segurando{position:relative;overflow:hidden}
-.segurando::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);animation:segurar 3s linear forwards;pointer-events:none}
+.segurando::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);animation:segurar var(--seg,3s) linear forwards;pointer-events:none}
+.segurando.meio::after{box-shadow:0 0 8px var(--acc);height:4px}
 @keyframes segurar{to{width:100%}}
 .r-card,.visit{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tiles-escuro{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
@@ -616,7 +617,7 @@ function renderQuero(bib=false){
       ${chipsFor(r)}
     </div>`; }).join('') + (list.length>mostra.length ? `<button class="btn sec" id="bibMais" style="width:100%">Mostrar mais (${list.length-mostra.length})</button>` : '');
   }
-  return h + (list.some(r=>r.escolhido) ? '' : `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Segure 3 segundos em um restaurante para marcar como o escolhido para ir.</div>`) + list.map(r=>`
+  return h + (list.some(r=>r.escolhido) ? '' : `<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Segure 3 segundos em um restaurante para marcar como o escolhido para ir (5 segundos abre a edição).</div>`) + list.map(r=>`
     <div class="card r-card${r.escolhido?' escolhido':''}" data-id="${r.id}" data-lista="quero">
       ${r.escolhido?`<div class="escolhido-selo">${IC('brilho')}Escolhido para ir${r.escolhidoPor?` · por ${esc(r.escolhidoPor)}`:''}</div>`:''}
       <div class="row between">
@@ -737,22 +738,25 @@ function bindList(){
   });
   document.querySelectorAll('[name=cat]').forEach(x=>x.onchange=()=>{ CAT = x.value; FILTER.bibN=60; render(); window.scrollTo(0,0); });
   const bm = document.getElementById('bibMais'); if(bm) bm.onclick = () => { FILTER.bibN += 60; render(); };
-  document.querySelectorAll('.r-card').forEach(c=>{ c.onclick = () => openDetail(c.dataset.id); segurar(c, () => c.dataset.lista==='quero' ? escolherParaIr(c.dataset.id) : editarNotaSegurando(c.dataset.id)); });
+  document.querySelectorAll('.r-card').forEach(c=>{ c.onclick = () => openDetail(c.dataset.id); if(c.dataset.lista==='quero') segurar(c, () => editarNotaSegurando(c.dataset.id), 5000, () => escolherParaIr(c.dataset.id), 3000); else segurar(c, () => editarNotaSegurando(c.dataset.id)); });
 }
 
 
 /* ---- Segurar 3 s para editar a nota ---- */
 const SEGURAR_MS = 3000;
-function segurar(el, fn){
-  let t=null, x=0, y=0;
-  const parar = () => { clearTimeout(t); t=null; el.classList.remove('segurando'); };
+function segurar(el, fn, ms=SEGURAR_MS, fnCedo=null, msCedo=0){
+  // fnCedo: ação de quem solta o dedo depois de msCedo e antes de ms (ex.: 3 s escolhe, 5 s edita)
+  let t=null, t2=null, cedo=false, x=0, y=0;
+  const parar = () => { clearTimeout(t); clearTimeout(t2); t=t2=null; el.classList.remove('segurando','meio'); };
   el.addEventListener('pointerdown', e => {
     if(e.target.closest('button,a,input,select,textarea')) return;
-    x=e.clientX; y=e.clientY; el.classList.add('segurando');
-    t = setTimeout(() => { parar(); el._segurou = Date.now(); if(navigator.vibrate) navigator.vibrate([20,40,20]); fn(); }, SEGURAR_MS);
+    x=e.clientX; y=e.clientY; cedo=false; el.style.setProperty('--seg', ms+'ms'); el.classList.add('segurando');
+    if(fnCedo) t2 = setTimeout(() => { cedo=true; el.classList.add('meio'); if(navigator.vibrate) navigator.vibrate(25); }, msCedo);
+    t = setTimeout(() => { cedo=false; parar(); el._segurou = Date.now(); if(navigator.vibrate) navigator.vibrate([20,40,20]); fn(); }, ms);
   });
-  el.addEventListener('pointermove', e => { if(t && Math.hypot(e.clientX-x, e.clientY-y) > 12) parar(); });
-  ['pointerup','pointercancel','pointerleave'].forEach(ev => el.addEventListener(ev, parar));
+  el.addEventListener('pointermove', e => { if(t && Math.hypot(e.clientX-x, e.clientY-y) > 12){ cedo=false; parar(); } });
+  el.addEventListener('pointerup', () => { if(t && cedo){ cedo=false; parar(); el._segurou = Date.now(); fnCedo(); } });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => el.addEventListener(ev, () => { if(ev!=='pointerup') cedo=false; parar(); }));
   el.addEventListener('contextmenu', e => e.preventDefault());
   el.addEventListener('click', e => { if(el._segurou && Date.now()-el._segurou < 800){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
