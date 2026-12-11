@@ -254,6 +254,9 @@ header .gear{filter:none}
 .r-card.escolhido{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 6px 22px rgba(201,169,110,.14)}
 .escolhido-selo{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--acc);margin:-2px 0 8px}
 .escolhido-selo .ic{width:14px;height:14px}
+.r-head{flex:1;min-width:0;display:flex;align-items:center}
+.mini-r{flex:none;margin:0 10px 0 0;border-radius:8px;object-fit:cover;background:var(--chip);flex:none}
+.mini-r.vazio{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);color:var(--pri);font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;letter-spacing:1px;background:radial-gradient(circle at 50% 35%,#24221e,#171614)}
 .quem-add{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--pri);opacity:.85;white-space:nowrap}
 /* Filtros lado a lado; o texto quebra em duas linhas em vez de cortar */
 .selwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card);padding:6px 26px 6px 10px;min-height:42px;font-size:13px;line-height:1.2;color:var(--ink)}
@@ -416,6 +419,18 @@ async function fotoUrl(id){
 }
 function carregarFotos(root){
   (root||document).querySelectorAll('img[data-foto]').forEach(async im=>{ const u = await fotoUrl(im.dataset.foto); if(u) im.src = u; });
+}
+/* Miniatura do restaurante: a foto mais recente da família; sem foto, um monograma dourado */
+function fotoDoRestaurante(r){
+  const vs = (r.visits||[]).filter(v=>(v.photos||[]).length).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return r.capa || (vs[0] && vs[0].photos[0]) || null;
+}
+function miniatura(r, size=52){
+  const f = fotoDoRestaurante(r);
+  const st = `width:${size}px;height:${size}px`;
+  if(f) return `<img class="mini-r" data-foto="${f}" alt="" style="${st}">`;
+  const ini = (r.name||'?').replace(/^(restaurante|bar|o|a|os|as)\s+/i,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  return `<span class="mini-r vazio" style="${st};font-size:${Math.round(size*.38)}px">${esc(ini)}</span>`;
 }
 const fotoThumb = (id, size=64) => `<img data-foto="${id}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:10px;background:var(--chip)">`;
 
@@ -608,9 +623,9 @@ function renderQuero(bib=false){
     return h + mostra.map(r=>{ const na = naLista(r), foi = visited(r); return `
     <div class="card r-card" data-id="${r.id}">
       <div class="row between">
-        <div style="min-width:0">
+        <div class="r-head">${miniatura(r,44)}<div style="min-width:0">
           <div class="title">${esc(r.name)}</div>
-          <div class="muted">${esc(r.area||'')}${foi?` · <span style="color:var(--ok)">já fomos</span>`:''}</div>
+          <div class="muted">${esc(r.area||'')}${foi?` · <span style="color:var(--ok)">já fomos</span>`:''}</div></div>
         </div>
         ${foi ? '' : `<button class="btn sm ${na?'':'sec'}" data-quero="${r.id}">${na?'✓ Na lista':'+ Quero ir'}</button>`}
       </div>
@@ -621,9 +636,9 @@ function renderQuero(bib=false){
     <div class="card r-card${r.escolhido?' escolhido':''}" data-id="${r.id}" data-lista="quero">
       ${r.escolhido?`<div class="escolhido-selo">${IC('brilho')}Escolhido para ir${r.escolhidoPor?` · por ${esc(r.escolhidoPor)}`:''}</div>`:''}
       <div class="row between">
-        <div style="min-width:0">
+        <div class="r-head">${miniatura(r,44)}<div style="min-width:0">
           <div class="title">${esc(r.name)}</div>
-          <div class="muted">${esc(r.area||'')}</div>
+          <div class="muted">${esc(r.area||'')}</div></div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;margin-top:-6px;margin-right:-6px"><div class="row" style="gap:2px;align-items:center">${r.queroPor?`<span class="quem-add">por ${esc(r.queroPor)}</span>`:''}<button class="xmini" data-quero="${r.id}" title="Tirar da lista" aria-label="Tirar da lista">✕</button></div><button class="btn sm acc" data-visit="${r.id}">Avaliar</button></div>
       </div>
@@ -653,9 +668,9 @@ function renderFomos(){
     const s = restScore(r), v = r.visits.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     return `<div class="card r-card" data-id="${r.id}">
       <div class="row between">
-        <div style="min-width:0">
+        <div class="r-head">${miniatura(r)}<div style="min-width:0">
           <div class="title">${esc(r.name)}</div>
-          <div class="muted">${r.visits.length>1?`${r.visits.length} visitas · `:''}${r.visits.some(v=>!v.dataDesconhecida)?`última em ${fmtDate(r.visits.filter(v=>!v.dataDesconhecida).map(v=>v.date).sort().pop())}`:''}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div>
+          <div class="muted">${r.visits.length>1?`${r.visits.length} visitas · `:''}${r.visits.some(v=>!v.dataDesconhecida)?`última em ${fmtDate(r.visits.filter(v=>!v.dataDesconhecida).map(v=>v.date).sort().pop())}`:''}${v.back?` · voltaria: <span class="ret-${v.back}">${{sim:'sim',talvez:'talvez',nao:'não'}[v.back]}</span>`:''}</div></div>
         </div>
         <div class="score ${s==null?'none':''}">${fmtScore(s)}<small>NOTA</small></div>
       </div>
@@ -705,7 +720,7 @@ function renderRanking(){
     const shown = FILTER.rankBy==='economia' ? money(x.v) : fmtScore(x.v);
     return `<div class="card r-card" data-id="${r.id}">
       <div class="row between">
-        <div class="row" style="min-width:0"><span style="font-size:20px;width:30px;text-align:center">${medal}</span>
+        <div class="row" style="min-width:0"><span style="font-size:20px;width:30px;text-align:center">${medal}</span>${miniatura(r,40)}
           <div style="min-width:0"><div class="title">${esc(r.name)}</div>
           <div class="muted">${esc(r.cuisine||'')}${r.duo?' · Duo Gourmet':''}</div></div></div>
         <div class="score ${x.v==null?'none':''}" style="${FILTER.rankBy==='economia'?'font-size:13px;min-width:70px':''}">${shown}</div>
