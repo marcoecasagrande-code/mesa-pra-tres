@@ -420,7 +420,7 @@ async function fotoUrl(id){
 function carregarFotos(root){
   (root||document).querySelectorAll('img[data-foto]').forEach(async im=>{ const u = await fotoUrl(im.dataset.foto); if(u) im.src = u; });
 }
-/* Miniatura do restaurante: a foto mais recente da família; sem foto, um monograma dourado */
+/* Miniatura do restaurante: a capa escolhida, senão a foto mais recente da família; sem foto, um monograma dourado */
 function fotoDoRestaurante(r){
   const vs = (r.visits||[]).filter(v=>(v.photos||[]).length).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return r.capa || (vs[0] && vs[0].photos[0]) || null;
@@ -1146,6 +1146,8 @@ function openRestForm(id, preset){
     <h2>${id?'Editar restaurante':'Novo restaurante'}</h2>
     <form id="rf">
       <label class="f">Nome *</label><input class="in" name="name" required value="${esc(r.name)}" placeholder="Ex.: Cantina da Esquina">
+      <label class="f">Foto de capa</label>
+      <div class="row" style="gap:10px;align-items:center" id="capaBox"></div>
       <div class="grid2">
         <div><label class="f">Bairro</label><input class="in" name="area" value="${esc(r.area)}" placeholder="Ex.: Batel"></div>
         <div><label class="f">Culinária</label><input class="in" name="cuisine" list="cuisList" value="${esc(r.cuisine)}" placeholder="Ex.: Italiana">
@@ -1184,6 +1186,24 @@ function openRestForm(id, preset){
     </form>`);
   const f = document.getElementById('rf');
   bindStars(f);
+  let capa = r.capa || null;
+  const capaBox = document.getElementById('capaBox');
+  const drawCapa = () => {
+    capaBox.innerHTML = (capa ? fotoThumb(capa, 64) : miniatura({name: f.name.value || r.name}, 64)) + `
+      <div class="row" style="gap:6px;flex-wrap:wrap;flex:1">
+        <label class="btn sm sec">${IC('camera')}Tirar foto<input type="file" accept="image/*" capture="environment" class="capaIn" hidden></label>
+        <label class="btn sm sec">${IC('livros')}Da galeria<input type="file" accept="image/*" class="capaIn" hidden></label>
+        ${capa?'<button type="button" class="btn sm sec" id="capaTira">Tirar capa</button>':''}
+      </div>`;
+    carregarFotos(capaBox);
+    capaBox.querySelectorAll('.capaIn').forEach(inp => inp.onchange = async e => {
+      const file = e.target.files[0]; if(!file) return;
+      try{ toast('Enviando foto…'); capa = await fotoSalvar(await reduzirFoto(file)); drawCapa(); }
+      catch(err){ toast('Não consegui salvar a foto'); }
+    });
+    const t = document.getElementById('capaTira'); if(t) t.onclick = () => { capa = null; drawCapa(); };
+  };
+  drawCapa();
   f.duo.onchange = () => document.getElementById('duoBox').style.display = f.duo.checked?'':'none';
   f.onsubmit = e => {
     e.preventDefault();
@@ -1196,6 +1216,7 @@ function openRestForm(id, preset){
       duoRules: f.duoRules.value.trim(), notes: f.notes.value.trim(), descricao: f.descricao.value.trim()
     };
     if(!data.name) return;
+    if(capa) data.capa = capa; else delete r.capa;
     if(id) Object.assign(r, data);
     else DB.restaurants.push({id:uid(), created:today(), visits:[], quero:true, queroPor: nomeLogado() || null, ...(preset||{}), ...data});
     save(); closeSheet(); render(); toast(id?'Atualizado':'Adicionado à lista');
