@@ -420,7 +420,7 @@ async function fotoUrl(id){
 function carregarFotos(root){
   (root||document).querySelectorAll('img[data-foto]').forEach(async im=>{ const u = await fotoUrl(im.dataset.foto); if(u) im.src = u; });
 }
-/* Miniatura do restaurante: a capa escolhida, senão a foto mais recente da família; sem foto, um monograma dourado */
+/* Miniatura do restaurante: a capa escolhida, senão a foto mais recente da família, senão a foto do Google; até carregar, um monograma dourado */
 function fotoDoRestaurante(r){
   const vs = (r.visits||[]).filter(v=>(v.photos||[]).length).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return r.capa || (vs[0] && vs[0].photos[0]) || null;
@@ -430,7 +430,35 @@ function miniatura(r, size=52){
   const st = `width:${size}px;height:${size}px`;
   if(f) return `<img class="mini-r" data-foto="${f}" alt="" style="${st}">`;
   const ini = (r.name||'?').replace(/^(restaurante|bar|o|a|os|as)\s+/i,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-  return `<span class="mini-r vazio" style="${st};font-size:${Math.round(size*.38)}px">${esc(ini)}</span>`;
+  const g = r.placeId && !String(r.placeId).startsWith('osm:') ? ` data-gfoto="${esc(r.placeId)}"` : '';
+  return `<span class="mini-r vazio"${g} style="${st};font-size:${Math.round(size*.38)}px">${esc(ini)}</span>`;
+}
+/* Foto do Google para quem não tem capa nem foto da família: carrega só quando o card aparece na tela */
+const GFOTO = {};   // placeId -> URL da imagem (só nesta sessão; o Google não permite guardar)
+async function gfotoUrl(pid){
+  if(pid in GFOTO) return GFOTO[pid];
+  GFOTO[pid] = (async () => {
+    try{
+      const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(pid)}?fields=photos&key=${GOOGLE_PLACES_KEY}`);
+      if(!r.ok) return null;
+      const n = ((await r.json()).photos||[])[0]?.name;
+      return n ? `https://places.googleapis.com/v1/${n}/media?maxWidthPx=160&maxHeightPx=160&key=${GOOGLE_PLACES_KEY}` : null;
+    }catch(e){ return null; }
+  })();
+  return GFOTO[pid];
+}
+const gfotoObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if(!e.isIntersecting) return; gfotoObs.unobserve(e.target); trocarPorFotoGoogle(e.target);
+}), {rootMargin:'200px'}) : null;
+async function trocarPorFotoGoogle(el){
+  const u = await gfotoUrl(el.dataset.gfoto); if(!u || !el.isConnected) return;
+  const im = new Image(); im.alt = ''; im.className = 'mini-r'; im.style.cssText = el.style.cssText; im.referrerPolicy = 'strict-origin-when-cross-origin';
+  im.onload = () => { if(el.isConnected) el.replaceWith(im); };
+  im.src = u;
+}
+function carregarFotosGoogle(root){
+  if(!GOOGLE_PLACES_KEY) return;
+  (root||document).querySelectorAll('[data-gfoto]').forEach(el => gfotoObs ? gfotoObs.observe(el) : trocarPorFotoGoogle(el));
 }
 const fotoThumb = (id, size=64) => `<img data-foto="${id}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:10px;background:var(--chip)">`;
 
@@ -741,7 +769,7 @@ function bindList(){
   bindBuscar(); bindMapa();
   bindNovidades();
   const fnv = document.getElementById('fnovo'); if(fnv) fnv.onchange = e => { FILTER.soNovos = e.target.checked; render(); };
-  carregarFotos(document.getElementById('main'));
+  carregarFotos(document.getElementById('main')); carregarFotosGoogle(document.getElementById('main'));
   const fcity = document.getElementById('fcity'); if(fcity) fcity.onchange = e => { FILTER.city = e.target.value; render(); };
   const rg = document.getElementById('regras'); if(rg) rg.onclick = () => { const t=document.getElementById('regrasTxt'); t.style.display = t.style.display?'':'none'; };
   const k = document.getElementById('frank'); if(k) k.onchange = e => { FILTER.rankBy = e.target.value; render(); };
