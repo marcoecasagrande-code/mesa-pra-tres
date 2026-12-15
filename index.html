@@ -420,7 +420,7 @@ async function fotoUrl(id){
 function carregarFotos(root){
   (root||document).querySelectorAll('img[data-foto]').forEach(async im=>{ const u = await fotoUrl(im.dataset.foto); if(u) im.src = u; });
 }
-/* Miniatura do restaurante: a foto mais recente da família; sem foto, um monograma dourado */
+/* Miniatura do restaurante: a capa escolhida, senão a foto mais recente da família, senão a foto do Google; até carregar, um monograma dourado */
 function fotoDoRestaurante(r){
   const vs = (r.visits||[]).filter(v=>(v.photos||[]).length).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return r.capa || (vs[0] && vs[0].photos[0]) || null;
@@ -430,7 +430,35 @@ function miniatura(r, size=52){
   const st = `width:${size}px;height:${size}px`;
   if(f) return `<img class="mini-r" data-foto="${f}" alt="" style="${st}">`;
   const ini = (r.name||'?').replace(/^(restaurante|bar|o|a|os|as)\s+/i,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-  return `<span class="mini-r vazio" style="${st};font-size:${Math.round(size*.38)}px">${esc(ini)}</span>`;
+  const g = r.placeId && !String(r.placeId).startsWith('osm:') ? ` data-gfoto="${esc(r.placeId)}"` : '';
+  return `<span class="mini-r vazio"${g} style="${st};font-size:${Math.round(size*.38)}px">${esc(ini)}</span>`;
+}
+/* Foto do Google para quem não tem capa nem foto da família: carrega só quando o card aparece na tela */
+const GFOTO = {};   // placeId -> URL da imagem (só nesta sessão; o Google não permite guardar)
+async function gfotoUrl(pid){
+  if(pid in GFOTO) return GFOTO[pid];
+  GFOTO[pid] = (async () => {
+    try{
+      const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(pid)}?fields=photos&key=${GOOGLE_PLACES_KEY}`);
+      if(!r.ok) return null;
+      const n = ((await r.json()).photos||[])[0]?.name;
+      return n ? `https://places.googleapis.com/v1/${n}/media?maxWidthPx=160&maxHeightPx=160&key=${GOOGLE_PLACES_KEY}` : null;
+    }catch(e){ return null; }
+  })();
+  return GFOTO[pid];
+}
+const gfotoObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if(!e.isIntersecting) return; gfotoObs.unobserve(e.target); trocarPorFotoGoogle(e.target);
+}), {rootMargin:'200px'}) : null;
+async function trocarPorFotoGoogle(el){
+  const u = await gfotoUrl(el.dataset.gfoto); if(!u || !el.isConnected) return;
+  const im = new Image(); im.alt = ''; im.className = 'mini-r'; im.style.cssText = el.style.cssText; im.referrerPolicy = 'strict-origin-when-cross-origin';
+  im.onload = () => { if(el.isConnected) el.replaceWith(im); };
+  im.src = u;
+}
+function carregarFotosGoogle(root){
+  if(!GOOGLE_PLACES_KEY) return;
+  (root||document).querySelectorAll('[data-gfoto]').forEach(el => gfotoObs ? gfotoObs.observe(el) : trocarPorFotoGoogle(el));
 }
 const fotoThumb = (id, size=64) => `<img data-foto="${id}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:10px;background:var(--chip)">`;
 
@@ -741,7 +769,7 @@ function bindList(){
   bindBuscar(); bindMapa();
   bindNovidades();
   const fnv = document.getElementById('fnovo'); if(fnv) fnv.onchange = e => { FILTER.soNovos = e.target.checked; render(); };
-  carregarFotos(document.getElementById('main'));
+  carregarFotos(document.getElementById('main')); carregarFotosGoogle(document.getElementById('main'));
   const fcity = document.getElementById('fcity'); if(fcity) fcity.onchange = e => { FILTER.city = e.target.value; render(); };
   const rg = document.getElementById('regras'); if(rg) rg.onclick = () => { const t=document.getElementById('regrasTxt'); t.style.display = t.style.display?'':'none'; };
   const k = document.getElementById('frank'); if(k) k.onchange = e => { FILTER.rankBy = e.target.value; render(); };
@@ -1146,6 +1174,8 @@ function openRestForm(id, preset){
     <h2>${id?'Editar restaurante':'Novo restaurante'}</h2>
     <form id="rf">
       <label class="f">Nome *</label><input class="in" name="name" required value="${esc(r.name)}" placeholder="Ex.: Cantina da Esquina">
+      <label class="f">Foto de capa</label>
+      <div class="row" style="gap:10px;align-items:center" id="capaBox"></div>
       <div class="grid2">
         <div><label class="f">Bairro</label><input class="in" name="area" value="${esc(r.area)}" placeholder="Ex.: Batel"></div>
         <div><label class="f">Culinária</label><input class="in" name="cuisine" list="cuisList" value="${esc(r.cuisine)}" placeholder="Ex.: Italiana">
@@ -1184,6 +1214,24 @@ function openRestForm(id, preset){
     </form>`);
   const f = document.getElementById('rf');
   bindStars(f);
+  let capa = r.capa || null;
+  const capaBox = document.getElementById('capaBox');
+  const drawCapa = () => {
+    capaBox.innerHTML = (capa ? fotoThumb(capa, 64) : miniatura({name: f.name.value || r.name}, 64)) + `
+      <div class="row" style="gap:6px;flex-wrap:wrap;flex:1">
+        <label class="btn sm sec">${IC('camera')}Tirar foto<input type="file" accept="image/*" capture="environment" class="capaIn" hidden></label>
+        <label class="btn sm sec">${IC('livros')}Da galeria<input type="file" accept="image/*" class="capaIn" hidden></label>
+        ${capa?'<button type="button" class="btn sm sec" id="capaTira">Tirar capa</button>':''}
+      </div>`;
+    carregarFotos(capaBox);
+    capaBox.querySelectorAll('.capaIn').forEach(inp => inp.onchange = async e => {
+      const file = e.target.files[0]; if(!file) return;
+      try{ toast('Enviando foto…'); capa = await fotoSalvar(await reduzirFoto(file)); drawCapa(); }
+      catch(err){ toast('Não consegui salvar a foto'); }
+    });
+    const t = document.getElementById('capaTira'); if(t) t.onclick = () => { capa = null; drawCapa(); };
+  };
+  drawCapa();
   f.duo.onchange = () => document.getElementById('duoBox').style.display = f.duo.checked?'':'none';
   f.onsubmit = e => {
     e.preventDefault();
@@ -1196,6 +1244,7 @@ function openRestForm(id, preset){
       duoRules: f.duoRules.value.trim(), notes: f.notes.value.trim(), descricao: f.descricao.value.trim()
     };
     if(!data.name) return;
+    if(capa) data.capa = capa; else delete r.capa;
     if(id) Object.assign(r, data);
     else DB.restaurants.push({id:uid(), created:today(), visits:[], quero:true, queroPor: nomeLogado() || null, ...(preset||{}), ...data});
     save(); closeSheet(); render(); toast(id?'Atualizado':'Adicionado à lista');
