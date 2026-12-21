@@ -1,5 +1,5 @@
 {
-"atualizado": "2026-12-14",
+"atualizado": "2026-12-21",
 "restaurants": [
 {
 "id": "duo-477-pizzeria",
@@ -68,7 +68,7 @@
 "area": "Diamante",
 "city": "Belo Horizonte",
 "cuisine": "Brasileira",
-"price": 2,
+"price": 1,
 "prio": 1,
 "duo": true,
 "duoDays": [
@@ -334,14 +334,14 @@
 "duo": true,
 "duoDays": [
 0,
-1,
 2,
+3,
 4,
 5,
 6
 ],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato da seção Prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg noite 18:00–22:30; Ter dia 12:00–16:00 e noite 16:01–22:30; Qui noite 18:00–22:30; Sex noite 18:00–22:30; Sáb dia 12:00–17:59 e noite 18:00–22:30; Dom dia 12:00–16:00",
+"duoRules": "Na compra de um prato da seção Prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Ter noite 18:00–22:30; Qua noite 18:00–22:30; Qui noite 18:00–22:30; Sex noite 18:00–22:30; Sáb dia 12:00–17:59 e noite 18:00–22:30; Dom dia 12:00–16:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/amadis-gastrobar-ouro-preto",
 "visits": [],
@@ -953,9 +953,14 @@
 "price": 3,
 "prio": 1,
 "duo": true,
-"duoDays": [],
+"duoDays": [
+0,
+4,
+5,
+6
+],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de uma pizza, ganhe outra de igual ou menor valor.\nHorários do Duo: Seg dia 11:30–17:59 e noite 18:00–23:00; Ter dia 11:30–17:59 e noite 18:00–23:00; Qua dia 11:30–17:59 e noite 18:00–23:00; Qui dia 11:30–17:59 e noite 18:00–23:00; Sex dia 11:30–17:59 e noite 18:00–23:00; Sáb dia 11:30–17:59 e noite 18:00–23:00; Dom dia 11:30–17:59 e noite 18:00–23:00",
+"duoRules": "Na compra de uma pizza, ganhe outra de igual ou menor valor.\nHorários do Duo: Qui noite 18:00–23:00; Sex noite 18:00–23:00; Sáb dia 11:30–17:59 e noite 18:00–23:00; Dom dia 12:00–16:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/barolio-356",
 "visits": [],
@@ -1140,9 +1145,15 @@
 "price": 2,
 "prio": 1,
 "duo": true,
-"duoDays": [],
+"duoDays": [
+1,
+2,
+3,
+4,
+5
+],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 08:00–15:00 e noite 15:01–20:00; Ter dia 08:00–15:00 e noite 15:01–20:00; Qua dia 08:00–15:00 e noite 15:01–20:00; Qui dia 08:00–15:00 e noite 15:01–20:00; Sex dia 08:00–15:00 e noite 15:01–20:00; Sáb dia 13:00–19:00; Dom dia 13:00–19:00",
+"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 08:00–15:00 e noite 15:01–20:00; Ter dia 08:00–15:00 e noite 15:01–20:00; Qua dia 08:00–15:00 e noite 15:01–20:00; Qui dia 08:00–15:00 e noite 15:01–20:00; Sex dia 08:00–15:00 e noite 15:01–20:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/benca-vo-cafeteria",
 "visits": [],
@@ -1630,26 +1641,6 @@
 "source": "duo-gourmet"
 },
 {
-"id": "duo-cantina-azul",
-"name": "Cantina Azul",
-"area": "Savassi",
-"city": "Belo Horizonte",
-"cuisine": "Comida de boteco",
-"price": 2,
-"prio": 1,
-"duo": true,
-"duoDays": [
-2,
-3
-],
-"duoPeriod": "jantar",
-"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Ter noite 17:00–22:00; Qua noite 17:00–22:00",
-"notes": "",
-"link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/cantina-azul",
-"visits": [],
-"source": "duo-gourmet"
-},
-{
 "id": "duo-canto-de-mainha",
 "name": "Canto de Mainha",
 "area": "Buritis",
@@ -1881,11 +1872,10 @@
 "duoDays": [
 3,
 4,
-5,
-6
+5
 ],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Qua dia 09:00–16:00 e noite 16:01–19:00; Qui dia 09:00–16:00 e noite 16:01–19:00; Sex dia 09:00–16:00 e noite 16:01–19:00; Sáb dia 09:00–16:00 e noite 16:01–19:00",
+"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Qua dia 09:00–16:00 e noite 16:01–19:00; Qui dia 09:00–16:00 e noite 16:01–19:00; Sex dia 09:00–16:00 e noite 16:01–19:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/casa-duca",
 "visits": [],
@@ -2496,7 +2486,7 @@
 "area": "Serra",
 "city": "Belo Horizonte",
 "cuisine": "Mineira",
-"price": 1,
+"price": 2,
 "prio": 1,
 "duo": true,
 "duoDays": [
@@ -2534,28 +2524,6 @@
 "duoRules": "Na compra de um prato principal ou petisco, seu acompanhante ganha outro de igual ou menor valor! (Leia as regras)*\nHorários do Duo: Seg noite 18:00–22:00; Ter noite 18:00–22:00; Qua noite 18:00–22:00; Qui noite 18:00–22:00; Dom noite 18:00–22:00\nTem regras extras: confira no app do Duo.",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/cozinha-de-fogo-presencial",
-"visits": [],
-"source": "duo-gourmet"
-},
-{
-"id": "duo-cozinha-santo-antonio",
-"name": "Cozinha Santo Antônio",
-"area": "Santo Antônio",
-"city": "Belo Horizonte",
-"cuisine": "Contemporânea",
-"price": 3,
-"prio": 1,
-"duo": true,
-"duoDays": [
-2,
-3,
-4,
-5
-],
-"duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Ter dia 12:00–15:00; Qua dia 12:00–15:00; Qui noite 19:00–23:00; Sex noite 19:00–23:00",
-"notes": "",
-"link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/cozinha-santo-antonio",
 "visits": [],
 "source": "duo-gourmet"
 },
@@ -3023,13 +2991,14 @@
 "duo": true,
 "duoDays": [
 0,
+2,
 3,
 4,
 5,
 6
 ],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal individual ou pizza, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Qua noite 17:00–23:00; Qui noite 17:00–23:00; Sex noite 17:00–23:00; Sáb dia 12:00–16:00 e noite 16:01–23:00; Dom dia 12:00–16:00 e noite 16:01–21:00",
+"duoRules": "Na compra de um prato principal individual ou pizza, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Ter noite 17:00–23:00; Qua noite 17:00–23:00; Qui noite 17:00–23:00; Sex noite 17:00–23:00; Sáb dia 12:00–16:00 e noite 16:01–23:00; Dom dia 12:00–16:00 e noite 16:01–21:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/esquina-sante",
 "visits": [],
@@ -3312,7 +3281,7 @@
 "area": "Savassi",
 "city": "Belo Horizonte",
 "cuisine": "Boteco",
-"price": 2,
+"price": 1,
 "prio": 1,
 "duo": true,
 "duoDays": [
@@ -3400,7 +3369,7 @@
 "area": "Coração Eucarístico",
 "city": "Belo Horizonte",
 "cuisine": "Hamburgueria",
-"price": 2,
+"price": 1,
 "prio": 1,
 "duo": true,
 "duoDays": [],
@@ -3676,7 +3645,7 @@
 "area": "São Luiz",
 "city": "Belo Horizonte",
 "cuisine": "Açaí",
-"price": 1,
+"price": 2,
 "prio": 1,
 "duo": true,
 "duoDays": [],
@@ -3727,7 +3696,7 @@
 "area": "Bandeirantes",
 "city": "Belo Horizonte",
 "cuisine": "Açaí",
-"price": 1,
+"price": 2,
 "prio": 1,
 "duo": true,
 "duoDays": [],
@@ -3841,7 +3810,7 @@
 "area": "Grajaú",
 "city": "Belo Horizonte",
 "cuisine": "Açaí",
-"price": 2,
+"price": 1,
 "prio": 1,
 "duo": true,
 "duoDays": [],
@@ -4407,7 +4376,7 @@
 "area": "Funcionários",
 "city": "Belo Horizonte",
 "cuisine": "Espanhola",
-"price": 1,
+"price": 2,
 "prio": 1,
 "duo": true,
 "duoDays": [
@@ -4714,9 +4683,16 @@
 "price": 2,
 "prio": 1,
 "duo": true,
-"duoDays": [],
+"duoDays": [
+0,
+2,
+3,
+4,
+5,
+6
+],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 11:00–16:00 e noite 16:01–22:00; Ter dia 12:00–15:00 e noite 18:00–22:30; Qua dia 12:00–15:00 e noite 18:00–22:30; Qui dia 12:00–15:00 e noite 18:00–22:30; Sex dia 12:00–15:00 e noite 18:00–22:30; Sáb dia 12:00–18:00 e noite 18:01–22:30; Dom noite 18:01–22:30",
+"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Ter dia 12:00–15:00 e noite 18:00–22:30; Qua dia 12:00–15:00 e noite 18:00–22:30; Qui dia 12:00–15:00 e noite 18:00–22:30; Sex dia 12:00–15:00 e noite 18:00–22:30; Sáb dia 12:00–18:00 e noite 18:01–22:30; Dom dia 11:00–16:00 e noite 18:01–22:30",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/massala-pampulha",
 "visits": [],
@@ -5122,11 +5098,12 @@
 "prio": 1,
 "duo": true,
 "duoDays": [
+0,
 2,
 3
 ],
 "duoPeriod": "jantar",
-"duoRules": "Na compra de uma pizza, seu acompanhante ganha outra de igual ou menor valor!\nHorários do Duo: Ter noite 18:00–23:00; Qua noite 18:00–23:00",
+"duoRules": "Na compra de uma pizza, seu acompanhante ganha outra de igual ou menor valor!\nHorários do Duo: Ter noite 18:00–23:00; Qua noite 18:00–23:00; Dom noite 16:00–22:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/mozza-pizza-bar-xnz",
 "visits": [],
@@ -5395,11 +5372,12 @@
 "prio": 1,
 "duo": true,
 "duoDays": [
+2,
 5,
 6
 ],
 "duoPeriod": "jantar",
-"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Sex noite 18:00–22:00; Sáb noite 18:00–22:00",
+"duoRules": "Na compra de um prato individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Ter noite 18:00–22:00; Sex noite 18:00–22:00; Sáb noite 18:00–22:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/o-ceu-da-boca",
 "visits": [],
@@ -5832,12 +5810,9 @@
 "price": 3,
 "prio": 1,
 "duo": true,
-"duoDays": [
-0,
-1
-],
+"duoDays": [],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 12:00–17:00 e noite 18:00–23:00; Dom dia 12:00–16:30",
+"duoRules": "Na compra de um prato principal, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 12:00–17:00 e noite 18:00–23:00; Ter noite 18:00–23:00; Qua noite 18:00–23:00; Qui noite 18:00–23:00; Sex noite 18:00–23:00; Sáb noite 18:00–23:00; Dom dia 12:00–16:30",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/espaco-158bh",
 "visits": [],
@@ -5941,13 +5916,14 @@
 "duo": true,
 "duoDays": [
 0,
+2,
 3,
 4,
 5,
 6
 ],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal, ganhe outro prato principal de igual ou menor valor!\nHorários do Duo: Qua noite 18:30–23:00; Qui noite 18:30–23:00; Sex noite 18:30–23:00; Sáb dia 12:30–17:00 e noite 19:00–23:00; Dom dia 12:30–17:00",
+"duoRules": "Na compra de um prato principal, ganhe outro prato principal de igual ou menor valor!\nHorários do Duo: Ter noite 18:30–23:00; Qua noite 18:30–23:00; Qui noite 18:30–23:00; Sex noite 18:30–23:00; Sáb noite 19:00–23:00; Dom dia 12:30–17:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/pellegrino",
 "visits": [],
@@ -6441,7 +6417,7 @@
 6
 ],
 "duoPeriod": "jantar",
-"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!/ OU/ Na compra de um rodízio de pizza, o acompanhante paga 50% do valor!\nHorários do Duo: Seg noite 18:00–22:00; Ter noite 18:00–22:00; Qua noite 18:00–22:00; Qui noite 18:00–22:00; Sex noite 18:00–22:00; Sáb noite 18:00–22:00",
+"duoRules": "Na compra de um rodízio de pizza, o acompanhante paga 50% do valor!\nHorários do Duo: Seg noite 18:00–22:00; Ter noite 18:00–22:00; Qua noite 18:00–22:00; Qui noite 18:00–22:00; Sex noite 18:00–22:00; Sáb noite 18:00–22:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/porto-fino-boulevard-shopping",
 "visits": [],
@@ -6640,7 +6616,7 @@
 6
 ],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor! /OU/ Na compra de um petisco/porção, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg noite 17:00–22:00; Qua noite 17:00–22:00; Qui noite 17:00–22:00; Sáb dia 11:30–15:00",
+"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg noite 17:00–22:00; Qua noite 17:00–22:00; Qui noite 17:00–22:00; Sáb dia 11:30–15:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/quioxque-botequim-carioca",
 "visits": [],
@@ -6844,10 +6820,12 @@
 "duo": true,
 "duoDays": [
 0,
+1,
+2,
 3
 ],
 "duoPeriod": "jantar",
-"duoRules": "Na compra de uma pizza, pague 50% do valor!\nHorários do Duo: Qua noite 17:30–23:00; Dom noite 17:30–23:00",
+"duoRules": "Na compra de uma pizza, pague 50% do valor!\nHorários do Duo: Seg noite 17:30–23:00; Ter noite 17:30–23:00; Qua noite 17:30–23:00; Dom noite 17:30–23:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/santa-pizza-4wj",
 "visits": [],
@@ -7394,26 +7372,6 @@
 "source": "duo-gourmet"
 },
 {
-"id": "duo-the-burger-co",
-"name": "The Burger Co",
-"area": "Cruzeiro",
-"city": "Belo Horizonte",
-"cuisine": "Hamburgueria",
-"price": 2,
-"prio": 1,
-"duo": true,
-"duoDays": [
-3,
-4
-],
-"duoPeriod": "jantar",
-"duoRules": "Na compra de um burger, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Qua noite 18:00–23:00; Qui noite 18:00–23:00",
-"notes": "",
-"link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/the-burger-co",
-"visits": [],
-"source": "duo-gourmet"
-},
-{
 "id": "duo-the-butcher",
 "name": "The Butcher",
 "area": "Minas Brasil",
@@ -7521,7 +7479,7 @@
 "area": "Centro",
 "city": "Belo Horizonte",
 "cuisine": "Contemporânea, Autoral",
-"price": 3,
+"price": 2,
 "prio": 1,
 "duo": true,
 "duoDays": [
@@ -7833,7 +7791,7 @@
 6
 ],
 "duoPeriod": "jantar",
-"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor! /OU / Na compra de um buffet livre japonês, seu acompanhante paga 50% do valor! * Leia as regras!!!\nHorários do Duo: Qui noite 19:00–23:00; Sex noite 19:00–23:00; Sáb noite 19:00–23:00\nTem regras extras: confira no app do Duo.",
+"duoRules": "Na compra de um buffet livre japonês, seu acompanhante paga 50% do valor! * Leia as regras!!!\nHorários do Duo: Qui noite 19:00–23:00; Sex noite 19:00–23:00; Sáb noite 19:00–23:00\nTem regras extras: confira no app do Duo.",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/villa-acqua",
 "visits": [],
@@ -7938,11 +7896,10 @@
 "duo": true,
 "duoDays": [
 0,
-2,
 4
 ],
 "duoPeriod": "ambos",
-"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!/OU/ Na compra de um para compartilhar, ganhe outro de igual ou menor valor!*Leia as regras\nHorários do Duo: Ter noite 18:00–23:00; Qui noite 18:00–23:00; Dom dia 12:00–15:30\nTem regras extras: confira no app do Duo.",
+"duoRules": "Na compra de um prato principal individual, seu acompanhante ganha outro de igual ou menor valor!/OU/ Na compra de um para compartilhar, ganhe outro de igual ou menor valor!*Leia as regras\nHorários do Duo: Qui noite 18:00–23:00; Dom dia 12:00–15:30\nTem regras extras: confira no app do Duo.",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/vino-cidade-nova",
 "visits": [],
@@ -8023,9 +7980,15 @@
 "price": 2,
 "prio": 1,
 "duo": true,
-"duoDays": [],
-"duoPeriod": "ambos",
-"duoRules": "Na compra de um sanduíche, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 11:00–16:00 e noite 16:01–21:30; Ter dia 11:00–16:00 e noite 16:01–21:30; Qua dia 11:00–16:00 e noite 16:01–21:30; Qui dia 11:00–16:00 e noite 16:01–21:30; Sex dia 11:00–16:00 e noite 16:01–21:30; Sáb dia 11:00–16:00 e noite 16:01–21:30; Dom dia 11:00–16:00 e noite 16:01–21:30",
+"duoDays": [
+1,
+2,
+3,
+4,
+5
+],
+"duoPeriod": "almoco",
+"duoRules": "Na compra de um sanduíche, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 11:00–16:00; Ter dia 11:00–16:00; Qua dia 11:00–16:00; Qui dia 11:00–16:00; Sex dia 11:00–16:00",
 "notes": "",
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/xodo",
 "visits": [],
@@ -8072,6 +8035,29 @@
 "link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/zaika-tandoor",
 "visits": [],
 "source": "duo-gourmet"
+},
+{
+"id": "duo-zeze-meu-steak-burger",
+"name": "Zezé Meu Steak Burger",
+"area": "Sion",
+"city": "Belo Horizonte",
+"cuisine": "Hamburgueria",
+"price": 1,
+"prio": 1,
+"duo": true,
+"duoDays": [
+1,
+2,
+3,
+4
+],
+"duoPeriod": "almoco",
+"duoRules": "Na compra de um burger, seu acompanhante ganha outro de igual ou menor valor!\nHorários do Duo: Seg dia 10:00–15:00; Ter dia 10:00–23:00; Qua dia 10:00–23:00; Qui dia 10:00–23:00",
+"notes": "",
+"link": "https://www.duogourmet.com.br/restaurantes/belo-horizonte/zeze-meu-steak-burger",
+"visits": [],
+"source": "duo-gourmet",
+"desde": "2026-12-21"
 },
 {
 "id": "duo-zoom-zoom-bar",
