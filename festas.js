@@ -18,8 +18,8 @@
     const m = d.getMonth() + 1, dia = d.getDate(), chave = String(m).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
     if (chave === CASAMENTO.dia) return { festa: 'casamento', anos: d.getFullYear() - CASAMENTO.ano };
     if (ANIVERSARIOS[chave]) return { festa: 'aniversario', quem: ANIVERSARIOS[chave] };
-    if (m === 12 && dia <= 26) return { festa: 'natal' };
-    if ((m === 12 && dia >= 27) || (m === 1 && dia <= 2)) return { festa: 'reveillon' };
+    if (m === 12 && dia <= 25) return { festa: 'natal' };
+    if ((m === 12 && dia >= 26) || (m === 1 && dia <= 2)) return { festa: 'reveillon' };
     const hoje = new Date(d.getFullYear(), d.getMonth(), d.getDate()), p = pascoa(d.getFullYear()), x = dias(hoje, p);
     if (x >= -51 && x <= -46) return { festa: 'carnaval' };
     if (x >= -7 && x <= 0) return { festa: 'pascoa' };
