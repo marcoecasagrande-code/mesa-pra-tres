@@ -1,1 +1,25 @@
-{"atualizado": "2026-12-21", "lugares": [{"id": "nov-polvilha-sion", "name": "Polvilha", "area": "Sion", "city": "Belo Horizonte", "cuisine": "Cafeteria", "resumo": "Loja de bolo de pão de queijo, que abriu no Sion no dia 12 de dezembro.", "link": "https://www.abcdacomunicacao.com.br/polvilha-dede-e-casca-conheca-os-novos-enderecos-gastronomicos-que-estao-movimentando-bh/", "desde": "2026-12-12"}]}
+{
+  "atualizado": "2026-12-28",
+  "lugares": [
+    {
+      "id": "nov-vira-lata-lourdes",
+      "name": "Vira-Lata",
+      "area": "Lourdes",
+      "city": "Belo Horizonte",
+      "cuisine": "Bar",
+      "resumo": "Bar novo da chef Bruna Martins, na Rua Bárbara Heliodora, que serve petiscos em latinhas no estilo das conservas portuguesas, com chope e vinhos.",
+      "link": "https://clib.com.br/noticias/vira-lata-bar-de-bruna-martins-em-lourdes-serve-petiscos-em-latinhas",
+      "desde": "2026-12-22"
+    },
+    {
+      "id": "nov-polvilha-sion",
+      "name": "Polvilha",
+      "area": "Sion",
+      "city": "Belo Horizonte",
+      "cuisine": "Cafeteria",
+      "resumo": "Loja de bolo de pão de queijo, que abriu no Sion no dia 12 de dezembro.",
+      "link": "https://www.abcdacomunicacao.com.br/polvilha-dede-e-casca-conheca-os-novos-enderecos-gastronomicos-que-estao-movimentando-bh/",
+      "desde": "2026-12-12"
+    }
+  ]
+}
